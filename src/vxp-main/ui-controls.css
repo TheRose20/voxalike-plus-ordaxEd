@@ -1383,3 +1383,13 @@ canvas.vxp-eqcv {
 .vxp-recbtn .q{display:none}
 .vxp-recbtn.stop .q{display:block}.vxp-recbtn.stop .d{display:none}
 .vxp-recbtn:disabled{opacity:.4}
+
+/* выдвижная панель ORDAX FX справа (эффектор + эквалайзер); сдвиг только через transform */
+.vxp-fxdraw{position:absolute;top:0;right:0;bottom:0;width:310px;max-width:92vw;z-index:6;transform:translateX(100%);transition:transform .2s ease;background:var(--vcard);border-left:1px solid var(--vl);padding:14px;display:grid;gap:12px;align-content:start;overflow-y:auto}
+.vxp-fxdraw.open{transform:none;box-shadow:-10px 0 24px rgba(0,0,0,.35)}
+.vxp-fxdh{display:flex;align-items:center;justify-content:space-between;font-size:13px;letter-spacing:.06em;color:var(--vt)}
+.vxp-fxds{display:grid;gap:8px;padding:10px;border:1px solid var(--vl);border-radius:12px;background:var(--v1)}
+.vxp-fxtab{position:absolute;left:-30px;top:50%;margin-top:-60px;width:30px;height:120px;border:1px solid var(--vl);border-right:0;border-radius:12px 0 0 12px;background:var(--vcard);color:var(--vt);cursor:pointer;display:grid;place-items:center;padding:0}
+.vxp-fxtab span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;font-weight:900;letter-spacing:.1em}
+.vxp-fxtab:hover{color:rgb(var(--va))}
+.vxp-fxdraw:not(.open) .vxp-fxtab{box-shadow:none}

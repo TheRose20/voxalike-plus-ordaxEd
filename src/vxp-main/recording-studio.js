@@ -178,8 +178,6 @@
           h('div', { class: 'vxp-side' },
             h('div', { class: 'vxp-sec' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Обработка звука', 'Sound processing'))), fx.main),
             studioSec('space', tr('Пространство', 'Space'), fx.space),
-            studioSec('effector', tr('Эффектор голоса', 'Voice effector'), fx.effector),
-            studioSec('pro', tr('Эквалайзер и динамика', 'EQ and dynamics'), fx.pro),
             studioSec('rec', tr('Запись', 'Recording'), micControls(), guide, timingControls()),
             studioSec('set', tr('Настройки', 'Settings'),
               checkbox({ label: tr('Тишина на сайте, пока студия открыта', 'Silence the site while the studio is open'), get: () => settings.quietSite, set: (v) => { settings.quietSite = v; saveSettings(); v ? quietOn() : quietOff(); }, title: tr('Глушит чужие аудио и видео на вкладке игры (звук из игры через Web Audio не затрагивается)', 'Mutes other audio/video on the game tab (Web Audio output of the game is not affected)') }),
@@ -188,7 +186,13 @@
               tr('Записанные реплики ждут в очереди и отправляются сами, как только подходит ваш ход. Очередь сохраняется на диск и переживает F5, но вкладку лучше не закрывать до конца игры.', 'Recorded lines wait in the queue and are sent automatically when your turn comes. The queue is kept on disk and survives F5, but keep the tab open until the game ends.'))))));
       this.keyHandler = (e) => this.onKey(e);
       this.doc.addEventListener('keydown', this.keyHandler, true);
-      this.root.append(this.chatDock);
+      /* выдвижная вкладка справа: эффектор и эквалайзер */
+      this.fxTab = h('button', { class: 'vxp-fxtab', type: 'button', title: tr('Эффектор и эквалайзер', 'Effector and EQ'), onclick: () => this.toggleFxDrawer() }, h('span', null, 'ORDAX FX'));
+      this.fxDraw = h('aside', { class: 'vxp-fxdraw' + (settings.studioFxOpen ? ' open' : ''), 'aria-label': 'ORDAX FX' }, this.fxTab,
+        h('div', { class: 'vxp-fxdh' }, h('b', null, 'ORDAX FX'), h('button', { class: 'vxp-btn small', type: 'button', onclick: () => this.toggleFxDrawer(false) }, '✕')),
+        h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Эффектор голоса', 'Voice effector'))), fx.effector),
+        h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Эквалайзер и динамика', 'EQ and dynamics'))), fx.pro));
+      this.root.append(this.chatDock, this.fxDraw);
       this.doc.body.append(this.root);
       if (!this.popup) this.dockChat();
       if (this.popup) {
@@ -263,6 +267,10 @@
       const pw = this.popup; stageWin = null;
       if (pw) { try { pw.close(); } catch {} }
       emit('queue');
+    }
+    toggleFxDrawer(v) {
+      const open = v == null ? !this.fxDraw.classList.contains('open') : v;
+      this.fxDraw.classList.toggle('open', open); settings.studioFxOpen = open; saveSettings();
     }
     addCue() {
       const ed = this.editor, t = ed.playhead != null ? ed.playhead : ed.marker != null ? ed.marker : 0;
