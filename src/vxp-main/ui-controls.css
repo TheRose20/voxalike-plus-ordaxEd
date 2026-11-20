@@ -1390,6 +1390,6 @@ canvas.vxp-eqcv {
 .vxp-fxdraw.open{transform:none;box-shadow:-10px 0 24px rgba(0,0,0,.35)}
 .vxp-fxdh{display:flex;align-items:center;justify-content:space-between;font-size:13px;letter-spacing:.06em;color:var(--vt)}
 .vxp-fxds{display:grid;gap:8px;padding:10px;border:1px solid var(--vl);border-radius:12px;background:var(--v1)}
-.vxp-fxtab{position:absolute;left:-44px;top:50%;margin-top:-100px;width:44px;height:200px;border:0;border-radius:14px 0 0 14px;background:rgb(var(--va));color:#12090a;cursor:pointer;display:grid;place-items:center;padding:0}
+.vxp-fxtab{position:absolute;left:-44px;top:50%;margin-top:-100px;width:44px;height:200px;border:0;border-radius:14px 0 0 14px;background:var(--va);color:#12090a;cursor:pointer;display:grid;place-items:center;padding:0}
 .vxp-fxtab span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:15px;font-weight:900;letter-spacing:.16em}
-.vxp-fxtab:hover{background:rgb(var(--va2))}
+.vxp-fxtab:hover{background:var(--va2)}
