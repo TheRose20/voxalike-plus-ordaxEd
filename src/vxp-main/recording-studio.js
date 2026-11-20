@@ -124,7 +124,6 @@
         ed.setPlaying = (p) => bp.replaceChildren(svgIcon(p ? 'stop' : 'phones'), p ? tr('Стоп', 'Stop') : tr('Слушать вместе', 'Listen together'));
         ed.setPlaying(false);
         const toStart = btn('vxp-tb ico', 'skipb', '', tr('Метку в начало', 'Marker to start'), () => { ed.marker = 0; ed.draw(); ed.onMarker && ed.onMarker(); });
-        const toEnd = btn('vxp-tb ico', 'skipf', '', tr('Метку в конец', 'Marker to end'), () => { ed.marker = this.clip ? this.clipDur() : 0; ed.draw(); ed.onMarker && ed.onMarker(); });
         this.nudgePop = h('div', { class: 'vxp-nudgepop' }, h('div', { class: 'vxp-tgrp' }, ed.btnNudgeL, ed.label, ed.btnNudgeR), ed.playOpts, this.punchChk, this.btnCueClr, checkbox({ label: tr('Выравнивать громкость', 'Auto-level volume'), get: () => settings.autoLevel, set: (v) => { settings.autoLevel = v; saveSettings(); this.applyLevel(); this.updateLoud(); }, title: tr('Подгоняет среднюю громкость моей записи под среднюю громкость оригинала (при записи и сохранении)', 'Matches the average loudness of my take to the original') }));
         ed.onCues = (arr) => { try { const s = settings.cues = settings.cues || {}; if (this.clip) { if (arr.length) s[this.clip.id] = arr; else delete s[this.clip.id]; const ks = Object.keys(s); if (ks.length > 80) delete s[ks[0]]; saveSettings(); } } catch {} };
         this.btnCue = btn('vxp-tb', 'flag', '', tr('Метка в текущей точке (M). Двойной клик по линейке — тоже. Рядом с меткой — убирает', 'Marker at the current point (M). Double-click the ruler too. Near a marker — removes it'), () => this.addCue());
@@ -137,7 +136,7 @@
           h('div', { class: 'vxp-transport' },
             h('div', { class: 'vxp-tgrp' }, ed.btnCut, this.btnCue, ed.btnDel, ed.btnUndo, ed.btnReset),
             h('i', { class: 'vxp-sep' }),
-            h('div', { class: 'vxp-tgrp' }, this.btnRecord, toStart, this.tPlay, toEnd),
+            h('div', { class: 'vxp-tgrp' }, this.btnRecord, toStart, this.tPlay),
             h('i', { class: 'vxp-sep' }),
             h('div', { class: 'vxp-tgrp' }, ed.btnAuto, bp, h('div', { class: 'vxp-nudgewrap' }, gear, this.nudgePop)))); }
       this.title = h('h3'); this.kicker = h('small', { class: 'vxp-cnt', title: tr('Записано реплик из всех ваших', 'Lines recorded out of all yours') });

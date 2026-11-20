@@ -56,6 +56,14 @@
     ['deess', tr('Только дэ-эссер', 'De-esser only'), (f) => { Object.assign(f.deess, { on: true, f: 6800, thr: -36, amt: 9 }); }],
   ];
 
+  /** Быстрый пресет эквалайзера/динамики без открытия окна: подставляет значения в settings.fx. */
+  function applyFxPreset(id) {
+    const p = FX_PRESETS().find((x) => x[0] === id); if (!p) return false;
+    const f = settings.fx, d = defFx(); f.eq = d.eq; f.comp = d.comp; f.deess = d.deess; f.lim = d.lim; p[2](f);
+    f.eq.forEach((b) => { if (b.type === 'hp') b.g = 0; });
+    f.proOff = false; saveSettings(); return true;
+  }
+
   /** Окно ORDAX FX. target() → { model, apply } | null; commitFx() — применить к дублю. */
   function openFxStudio(target, commitFx) {
     if (qs('.vxp-fxs', hostDoc())) return;

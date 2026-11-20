@@ -1,5 +1,5 @@
 /*!
- * Voxalike+OrdaxEd — модуль «Эффектор» 1.1.1
+ * Voxalike+OrdaxEd — модуль «Эффектор» 1.2.0
  * Отдельный файл: подключается к основному моду (vxp-main.js) и работает только вместе с ним.
  * Голосовой эффектор для записанной дорожки: питч и формант по отдельности, слои (суб-октава, гармонайзер, хор),
  * шёпот, робот, кольцевая модуляция, рычание, дисторшн, цифровой хруст, тембр. Пресеты: демон, дракон, веном, робот и другие,
@@ -376,10 +376,11 @@
       const w = val('mix'); wetFill.style.height = w + '%'; wetNum.textContent = w + '%';
       for (const s of slotEls) s._upd();
     }
-    function applyPreset(q) {
+    function applyPreset(q, c) {
       settings.fx.vox = Object.assign({}, DEF, q.p, { on: true, preset: q.id });
       if (q.space) settings.fx.space = spaceOf(q.space);
-      saveSettings(); syncAll(); syncPreset(); ctxNow && ctxNow.commit();
+      saveSettings(); syncAll(); syncPreset(); const t = ctxNow || c; t && t.commit();
+      if (api.syncWidgets) api.syncWidgets();
     }
     const step = (d) => { const list = allPresets(); let i = list.findIndex((q) => q.id === (cur().preset || '')); i = i < 0 ? (d > 0 ? 0 : list.length - 1) : (i + d + list.length) % list.length; applyPreset(list[i]); };
 
@@ -489,7 +490,12 @@
       build(ctx) {
         const btn = h('button', { class: 'vxp-btn wide link', type: 'button', title: tr('Питч и формант, суб-октава, хор, рык, робот, дисторшн и пресеты: демон, дракон, веном', 'Pitch and formant, sub octave, chorus, growl, robot, drive and presets: demon, dragon, venom'), onclick: () => openStudio(ctx) }, h('span', { class: 'vxp-lb' }, api.icon ? api.icon('mic') : null, 'ORDAX FX · ' + tr('эффекты голоса', 'voice effects')));
         const on = checkbox({ label: tr('Эффектор включён', 'Effector on'), get: () => cur().on, set: (v) => { patch({ on: v }, true, ctx); }, title: tr('Обработать мою дорожку эффектором. Работает по готовой записи', 'Process my take with the effector. Works on the recorded take') });
-        return h('div', { style: 'display:grid;gap:7px' }, btn, on);
+        /* быстрый выбор пресета без открытия окна */
+        const sel = h('select', { class: 'vxp-select', title: tr('Быстрые пресеты голоса: демон, дракон, веном и свои', 'Quick voice presets: demon, dragon, venom and your own') });
+        const fill = () => { sel.textContent = ''; sel.append(h('option', { value: '' }, tr('🎛 Пресет эффектора…', '🎛 Effector preset…'))); for (const q of allPresets()) sel.append(h('option', { value: q.id }, q.name)); sel.value = cur().preset || ''; };
+        fill(); sel.addEventListener('focus', fill);
+        sel.addEventListener('change', () => { const q = allPresets().find((x) => x.id === sel.value); if (q) applyPreset(q, ctx); });
+        return h('div', { style: 'display:grid;gap:7px' }, btn, sel, on);
       },
     });
   };

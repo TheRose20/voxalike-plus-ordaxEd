@@ -163,7 +163,10 @@
     noiseBox._sync = () => nrBody.classList.toggle('off', !(settings.fx.denoise > 0)); noiseBox._sync(); widgets.add(noiseBox);
     const spaceWrap = h('div', { class: 'vxp-fxpair' }, h('div', { class: 'vxp-pn' }, spaceBox), h('div', { class: 'vxp-pn' }, mkExtra('space')));
     const proOnBox = checkbox({ label: tr('Эквалайзер включён', 'EQ on'), get: () => !settings.fx.proOff, set: (v) => { settings.fx.proOff = !v; saveSettings(); commit(); }, title: tr('Выключает эквалайзер, компрессор, дэ-эссер и лимитер сразу — настройки сохраняются', 'Bypasses EQ, compressor, de-esser and limiter at once — settings are kept') });
-    const proBox = h('div', { style: grid }, h('div', { class: 'vxp-row' }, fxBtn), proOnBox, mkExtra('pro'));
+    const proPreset = h('select', { class: 'vxp-select', title: tr('Быстрые пресеты эквалайзера и динамики (подставят значения во все блоки)', 'Quick EQ and dynamics presets (fill in all blocks)') },
+      h('option', { value: '' }, tr('🎚 Пресет эквалайзера…', '🎚 EQ preset…')), ...FX_PRESETS().map((x) => h('option', { value: x[0] }, x[1])));
+    proPreset.addEventListener('change', () => { const id = proPreset.value; proPreset.value = ''; if (id && applyFxPreset(id)) { syncWidgets(); commit(); } });
+    const proBox = h('div', { style: grid }, h('div', { class: 'vxp-row' }, fxBtn), proPreset, proOnBox, mkExtra('pro'));
     const foot = h('div', { style: grid },
       h('div', { class: 'vxp-inline', style: 'justify-content:space-between;align-items:center;gap:8px' },
         h('div', { class: 'vxp-hint', style: 'flex:1' }, tr('Применяется к записи и сохраняется для следующих дублей.', 'Applied to the take and kept for the next takes.')), reset),
