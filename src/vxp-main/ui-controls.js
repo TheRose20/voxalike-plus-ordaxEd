@@ -152,6 +152,22 @@
     el._sync(); widgets.add(el);
     return el;
   }
+  /** Режим шумодава тремя табличками друг под другом: сильная нейросеть, лёгкая, обычный. */
+  function nnTiles(commit) {
+    const opts = [['gtcrn', tr('Нейро · сильная', 'Neural · strong'), tr('Сильная нейросеть: лучше против клавиатуры, мышки и посторонних голосов', 'Strong neural net: better against keyboard, mouse and stray voices')], ['rnnoise', tr('Нейро · лёгкая', 'Neural · light'), tr('Лёгкая нейросеть: мягче и быстрее', 'Light neural net: gentler and faster')], ['', tr('Обычный', 'Classic'), tr('Классический шумодав: хорош против ровного шума — шипения, гула, вентилятора', 'Classic denoise: good against steady noise — hiss, hum, fan')]];
+    const btns = opts.map(([v, t, tt]) => h('button', { class: 'vxp-nntile', type: 'button', title: tt, 'data-v': v, onclick: () => {
+      settings.fx.nn = v; saveSettings();
+      if (v && !nnReady(v)) {
+        if (VXP.nn) { toast(tr('Нейросеть ещё загружается, пока работает обычный шумодав. Повторите через несколько секунд', 'The neural net is still loading, classic denoise is used meanwhile. Try again in a few seconds'), 'warn'); VXP.nn.load(v); }
+        else toast(tr('Модуль нейросети (vxp-denoise.js) не подключён', 'The neural module (vxp-denoise.js) is not installed'), 'err');
+      }
+      syncWidgets(); commit();
+    } }, t));
+    const el = h('div', { class: 'vxp-nntiles' }, ...btns);
+    el._sync = () => { const cur = settings.fx.nn || ''; btns.forEach((b) => b.classList.toggle('on', b.dataset.v === cur)); };
+    el._sync(); widgets.add(el);
+    return el;
+  }
   const IC = { flag: ['M5 21V4', 'M5 4h11l-2.5 4L16 12H5'], cut: ['M6 9a3 3 0 100-6 3 3 0 000 6z', 'M6 21a3 3 0 100-6 3 3 0 000 6z', 'M20 4L8.1 15.9', 'M14.5 14.5L20 20', 'M8.1 8.1L12 12'], trash: ['M4 7h16', 'M10 11v6', 'M14 11v6', 'M6 7l1 13h10l1-13', 'M9 7V4h6v3'], sync: ['M20 11a8 8 0 00-14.9-3', 'M4 4v4h4', 'M4 13a8 8 0 0014.9 3', 'M20 20v-4h-4'], phones: ['M4 15v-3a8 8 0 0116 0v3', 'M4 15h3v5H5a1 1 0 01-1-1z', 'M20 15h-3v5h2a1 1 0 001-1z'], skipb: ['M6 5v14', 'M19 5v14l-10-7z'], skipf: ['M18 5v14', 'M5 5v14l10-7z'], undo: ['M9 14L4 9l5-5', 'M4 9h10a6 6 0 010 12h-3'], reset: ['M4 12a8 8 0 108-8', 'M4 4v5h5'], play: ['M8 5.5v13l11-6.5z'], stop: ['M7 7h10v10H7z'], keys: ['M4 7h16v10H4z', 'M7.5 10.5h.01M11 10.5h.01M14.5 10.5h.01M8 14h8'], chat: ['M21 11.5a8.5 8.5 0 01-12.3 7.6L3.5 20.5l1.5-4.6A8.5 8.5 0 1121 11.5z', 'M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01'], mic: ['M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3z', 'M5 11a7 7 0 0014 0', 'M12 18v3'], eq: ['M4 7h9', 'M17 7h3', 'M4 17h3', 'M11 17h9', 'M15 4v6', 'M9 14v6'], room: ['M12 3l8 4.5v9L12 21l-8-4.5v-9z', 'M12 12l8-4.5', 'M12 12v9', 'M12 12L4 7.5'], echo: ['M8 8a6 6 0 000 8', 'M12 5a10 10 0 000 14', 'M16 3a13 13 0 000 18'], vol: ['M3 10v4h4l5 4V6L7 10z', 'M16 9a4 4 0 010 6', 'M18.5 6.5a8 8 0 010 11'], note: ['M9 18V6l10-2v12', 'M9 18a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z', 'M19 16a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z'], clock: ['M21 12a9 9 0 11-18 0 9 9 0 0118 0z', 'M12 7v5l3 2'], nr: ['M12 3l1.5 5L18 6l-2 4.5 5 1.5-5 1.5 2 4.5-4.5-2L12 21l-1.5-5L6 18l2-4.5L3 12l5-1.5L6 6l4.5 2z'], wave: ['M3 12h2', 'M7 7v10', 'M11 4v16', 'M15 8v8', 'M19 10v4'], cog: ['M15 12a3 3 0 11-6 0 3 3 0 016 0z', 'M19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 00-2-1.2L14 3h-4l-.6 2.7a7 7 0 00-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 005 12a7 7 0 00.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 002 1.2L10 21h4l.6-2.7a7 7 0 002-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z'] };
   function svgIcon(name) {
     const NS = 'http://www.w3.org/2000/svg', el = document.createElementNS(NS, 'svg');
@@ -209,10 +225,10 @@
     document.addEventListener('pointerdown', (e) => { if (nrPop.classList.contains('open') && !nrPop.contains(e.target) && !nrGear.contains(e.target)) nrPop.classList.remove('open'); }, true);
     const nrBody = h('div', { class: 'vxp-nrbody vxp-nrgrid' },
       rotKnob({ label: tr('Сила', 'Strength'), min: 0, max: 100, step: 5, def: 0, get: () => settings.fx.denoise, set: (v, d) => { settings.fx.denoise = v; if (d) { saveSettings(); commit(); syncWidgets(); } }, fmt: (v) => (v ? v + '%' : tr('выкл', 'off')), title: tr('Убирает постоянный фон с готовой записи: шипение, гул, вентилятор. Двойной клик — выключить', 'Removes steady background from the finished take: hiss, hum, fan. Double-click — off') }),
-      h('div', { class: 'vxp-nrsel' }, nnMode(commit, true), nrGear));
+      h('div', { class: 'vxp-nrsel' }, nnTiles(commit)));
     const noiseBox = h('div', { class: 'vxp-nrbox', style: grid },
       h('div', { class: 'vxp-pnh' }, svgIcon('nr'), h('b', null, tr('Шумодав', 'Noise suppression')),
-        checkbox({ label: '', get: () => settings.fx.denoise > 0, set: (v) => { if (v) settings.fx.denoise = settings.nrLast || 40; else { if (settings.fx.denoise > 0) settings.nrLast = settings.fx.denoise; settings.fx.denoise = 0; } saveSettings(); commit(); syncWidgets(); }, title: tr('Выключить/включить с прежней силой', 'Turn off/on with the previous strength') })),
+        h('div', { class: 'vxp-nrtools' }, nrGear, checkbox({ label: '', get: () => settings.fx.denoise > 0, set: (v) => { if (v) settings.fx.denoise = settings.nrLast || 40; else { if (settings.fx.denoise > 0) settings.nrLast = settings.fx.denoise; settings.fx.denoise = 0; } saveSettings(); commit(); syncWidgets(); }, title: tr('Выключить/включить с прежней силой', 'Turn off/on with the previous strength') }))),
       nrBody, nrPop,
       mkExtra('noise'),
     );

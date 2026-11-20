@@ -1413,3 +1413,12 @@ canvas.vxp-eqcv {
 /* шумодав: крутилка силы слева, движок и шестерёнка справа */
 .vxp-nrgrid{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}
 .vxp-nrgrid .vxp-nrsel{display:grid;gap:8px;grid-template-columns:1fr auto;align-items:center;min-width:0}
+
+/* шумодав: режим тремя табличками (сильная / лёгкая / обычный), шестерёнка — в шапке */
+.vxp-nrgrid .vxp-nrsel{display:block}
+.vxp-nntiles{display:grid;gap:6px;min-width:0}
+.vxp-nntile{height:30px;border:1px solid var(--vl);border-radius:10px;background:var(--v1);color:var(--vd);font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vxp-nntile:hover{color:var(--vt);border-color:var(--va)}
+.vxp-nntile.on{background:var(--va);border-color:var(--va);color:#12090a}
+.vxp-nrtools{margin-left:auto;display:flex;align-items:center;gap:8px}
+.vxp-nrtools .vxp-gear{height:28px;width:28px;padding:0!important}
