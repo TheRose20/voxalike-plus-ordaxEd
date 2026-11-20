@@ -207,8 +207,8 @@
     const nrPop = h('div', { class: 'vxp-nrpop' }, h('div', { class: 'vxp-nrh' }, tr('Профиль шума', 'Noise profile')), profileRow(), nrAB);
     const nrGear = h('button', { class: 'vxp-btn vxp-gear', type: 'button', title: tr('Профиль шума, «Запомнить шум», сравнение', 'Noise profile, “Learn noise”, compare'), onclick: (e) => { e.stopPropagation(); nrPop.classList.toggle('open'); } }, svgIcon('cog'));
     document.addEventListener('pointerdown', (e) => { if (nrPop.classList.contains('open') && !nrPop.contains(e.target) && !nrGear.contains(e.target)) nrPop.classList.remove('open'); }, true);
-    const nrBody = h('div', { class: 'vxp-nrbody', style: grid },
-      slider({ label: tr('Сила', 'Strength'), min: 0, max: 100, step: 5, def: 0, get: () => settings.fx.denoise, set: (v, d) => { settings.fx.denoise = v; if (d) { saveSettings(); commit(); syncWidgets(); } }, fmt: (v) => (v ? v + '%' : tr('выкл', 'off')), title: tr('Убирает постоянный фон с готовой записи: шипение, гул, вентилятор. Двойной клик — выключить', 'Removes steady background from the finished take: hiss, hum, fan. Double-click — off') }),
+    const nrBody = h('div', { class: 'vxp-nrbody vxp-nrgrid' },
+      rotKnob({ label: tr('Сила', 'Strength'), min: 0, max: 100, step: 5, def: 0, get: () => settings.fx.denoise, set: (v, d) => { settings.fx.denoise = v; if (d) { saveSettings(); commit(); syncWidgets(); } }, fmt: (v) => (v ? v + '%' : tr('выкл', 'off')), title: tr('Убирает постоянный фон с готовой записи: шипение, гул, вентилятор. Двойной клик — выключить', 'Removes steady background from the finished take: hiss, hum, fan. Double-click — off') }),
       h('div', { class: 'vxp-nrsel' }, nnMode(commit, true), nrGear));
     const noiseBox = h('div', { class: 'vxp-nrbox', style: grid },
       h('div', { class: 'vxp-pnh' }, svgIcon('nr'), h('b', null, tr('Шумодав', 'Noise suppression')),

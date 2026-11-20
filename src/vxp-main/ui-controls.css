@@ -1409,3 +1409,7 @@ canvas.vxp-eqcv {
 .vxp-knob.hot{position:relative;z-index:20}
 .vxp-knob.hot .vxp-kbox{transform:scale(2.2);background:var(--vcard);box-shadow:0 0 0 1px var(--va),0 8px 22px rgba(0,0,0,.55)}
 .vxp-knob.hot .vxp-kdial{cursor:grabbing}
+
+/* шумодав: крутилка силы слева, движок и шестерёнка справа */
+.vxp-nrgrid{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}
+.vxp-nrgrid .vxp-nrsel{display:grid;gap:8px;grid-template-columns:1fr auto;align-items:center;min-width:0}
