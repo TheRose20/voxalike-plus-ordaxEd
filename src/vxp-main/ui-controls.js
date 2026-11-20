@@ -56,33 +56,23 @@
   function knob({ label, min, max, step = 1, get, set, fmt, title, onCommit, def = 0 }) {
     const doc = document, bi = min < 0 && max > 0;
     const dial = knobDial(doc), out = h('output'), lb = h('span', { class: 'vxp-kl' }, label);
-    const el = h('div', { class: 'vxp-knob', title: (title || '') + tr('\n\nТяните вверх/вниз. Двойной клик — сброс.', '\n\nDrag up/down. Double-click resets.'), tabindex: '0', role: 'slider', 'aria-valuemin': String(min), 'aria-valuemax': String(max) }, lb, dial, out);
+    const box = h('div', { class: 'vxp-kbox' }, dial, out);
+    const el = h('div', { class: 'vxp-knob', title: (title || '') + tr('\n\nТяните вверх/вниз — крутилка увеличится. Двойной клик — сброс.', '\n\nDrag up/down — the knob grows. Double-click resets.'), tabindex: '0', role: 'slider', 'aria-valuemin': String(min), 'aria-valuemax': String(max) }, box, lb);
     const dec = (String(step).split('.')[1] || '').length;
     const q = (v) => +clamp(Math.round((v - min) / step) * step + min, min, max).toFixed(dec);
     const frac = (v) => clamp((v - min) / (max - min), 0, 1);
-    let loupe = null, ldial = null, lout = null, cur = get();
-    const show = (v) => { cur = v; dial._draw(frac(v), bi); out.textContent = fmt(v); el.setAttribute('aria-valuenow', String(v)); if (ldial) { ldial._draw(frac(v), bi); lout.textContent = fmt(v); } };
-    const openLoupe = () => {
-      const host = el.closest('.vxp-studio, .vxp-panel') || doc.body;
-      ldial = knobDial(doc); lout = h('output');
-      loupe = h('div', { class: 'vxp-kloupe' }, h('span', null, label && label.cloneNode ? label.cloneNode(true) : label), ldial, lout);
-      host.append(loupe);
-      const r = el.getBoundingClientRect(), w = 150, hh = 190;
-      loupe.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px';
-      loupe.style.top = clamp(r.top - hh - 6 < 8 ? r.bottom + 6 : r.top - hh - 6, 8, innerHeight - hh - 8) + 'px';
-      ldial._draw(frac(cur), bi); lout.textContent = fmt(cur);
-    };
-    const closeLoupe = () => { if (loupe) loupe.remove(); loupe = ldial = lout = null; };
+    let cur = q(+get() || 0);
+    const show = (v) => { cur = q(+v || 0); dial._draw(frac(cur), bi); out.textContent = fmt(cur); el.setAttribute('aria-valuenow', String(cur)); };
     dial.addEventListener('pointerdown', (e) => {
       if (e.button) return; e.preventDefault(); el.focus();
-      dial.setPointerCapture(e.pointerId); openLoupe();
+      dial.setPointerCapture(e.pointerId); el.classList.add('hot');
       const y0 = e.clientY, x0 = e.clientX, v0 = cur, span = 240;
       const move = (ev) => {
         const d = (y0 - ev.clientY) + (ev.clientX - x0) * 0.5, k = ev.shiftKey ? 0.2 : 1;
         const v = q(v0 + (d / span) * (max - min) * k);
         if (v !== cur) { set(v, false); show(v); }
       };
-      const up = () => { dial.removeEventListener('pointermove', move); dial.removeEventListener('pointerup', up); dial.removeEventListener('pointercancel', up); closeLoupe(); set(cur, true); onCommit && onCommit(cur); };
+      const up = () => { dial.removeEventListener('pointermove', move); dial.removeEventListener('pointerup', up); dial.removeEventListener('pointercancel', up); el.classList.remove('hot'); set(cur, true); onCommit && onCommit(cur); };
       dial.addEventListener('pointermove', move); dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
     });
     dial.addEventListener('dblclick', () => { set(def, true); show(def); onCommit && onCommit(def); });
