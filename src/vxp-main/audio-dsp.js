@@ -536,7 +536,7 @@ registerProcessor('vxp-nr',VxpNRProc);`;
   //           outLen (сэмплов в окне для игры),
   //           params:{offset, pitch, gain, lowcut, speed, underwater, echo},
   //           segs:[{id, a, b, pos}] — куски base[a..b), стоящие на таймлайне с позиции pos (сек) }
-  const FX_KEYS = ['pitch', 'gain', 'lowcut', 'speed', 'underwater', 'echo', 'space', 'denoise', 'eq', 'comp', 'deess', 'lim', 'vox', 'nn', 'room'];
+  const FX_KEYS = ['pitch', 'gain', 'lowcut', 'speed', 'underwater', 'echo', 'space', 'denoise', 'eq', 'comp', 'deess', 'lim', 'vox', 'nn', 'room', 'proOff'];
   const defaultParams = () => ({ offset: 0, ...cloneJ(settings.fx) });
   const isDefaultParams = (p) => !p.offset && !p.pitch && !p.gain && !p.level && !p.lowcut && (p.speed || 1) === 1 && !p.underwater && !p.echo && !(p.space && p.space.mix) && !p.denoise && !(p.vox && p.vox.on) && !(p.room && p.room.on) && !chainOn(p);
   let segSeq = 1;
@@ -626,14 +626,15 @@ registerProcessor('vxp-nr',VxpNRProc);`;
     if (p.lowcut) x = highpass(x, m.sr);
     if (p.vox && p.vox.on && VXP.voxfx) { try { x = VXP.voxfx.process(x, m.sr, p.vox); } catch (e) { console.warn('[Voxalike+OrdaxEd] эффектор', e); } }
     const trc = {};
-    if (p.eq && p.eq.some((b) => b.on)) x = applyEq(x, m.sr, p.eq);
-    if (p.deess && p.deess.on) { const r = deEss(x, m.sr, p.deess); x = r.y; trc.deess = r.gr; }
-    if (p.comp && p.comp.on) { const r = compress(x, m.sr, p.comp); x = r.y; trc.comp = r.gr; }
+    const pro = !p.proOff;   // общий выключатель эквалайзера и динамики
+    if (pro && p.eq && p.eq.some((b) => b.on)) x = applyEq(x, m.sr, p.eq);
+    if (pro && p.deess && p.deess.on) { const r = deEss(x, m.sr, p.deess); x = r.y; trc.deess = r.gr; }
+    if (pro && p.comp && p.comp.on) { const r = compress(x, m.sr, p.comp); x = r.y; trc.comp = r.gr; }
     if (p.underwater) x = underwater(x, m.sr);
     if (p.echo) x = echo(x, m.sr);
     if (p.space && p.space.mix) x = space(x, m.sr, p.space);
     if (p.gain || p.level) { const g = dbToLin((p.gain || 0) + (p.level || 0)); for (let i = 0; i < x.length; i++) x[i] *= g; }
-    if (p.lim && p.lim.on) { const r = limiter(x, m.sr, p.lim); x = r.y; trc.lim = r.gr; }
+    if (pro && p.lim && p.lim.on) { const r = limiter(x, m.sr, p.lim); x = r.y; trc.lim = r.gr; }
     const pk = peakOf(x);
     if (pk > 0.98) { const k = 0.98 / pk; for (let i = 0; i < x.length; i++) x[i] *= k; }
     m._rk = key; m._r = x; m._tr = trc;

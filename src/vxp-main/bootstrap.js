@@ -24,7 +24,7 @@
 (() => {
   'use strict';
   if (window.__VXP__) return;
-  const VERSION = '1.42.1';
+  const VERSION = '1.42.2';
   const VXP = (window.__VXP__ = { version: VERSION });
   const IS_FF = /firefox/i.test(navigator.userAgent);
 
@@ -71,7 +71,7 @@
   /*  Настройки                                                          */
   /* ================================================================== */
   const SKEY = 'vxp:settings:v1';
-  const cloneJ = (o) => JSON.parse(JSON.stringify(o));
+  const cloneJ = (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
   const defEq = () => [
     { type: 'hp', f: 80, g: 0, q: 0.71, on: false }, { type: 'lowshelf', f: 150, g: 0, q: 0.7, on: false },
     { type: 'bell', f: 400, g: 0, q: 1, on: false }, { type: 'bell', f: 2500, g: 0, q: 1, on: false },
@@ -79,7 +79,7 @@
   const defFx = () => ({
     pitch: 0, gain: 0, lowcut: false, speed: 1, underwater: false, echo: false, denoise: 0, space: { type: 'room', mix: 0, size: 50 },
     eq: defEq(), comp: { on: false, thr: -24, ratio: 3, att: 10, rel: 120, knee: 6, makeup: 0 },
-    deess: { on: false, f: 6500, thr: -34, amt: 6 }, lim: { on: false, ceil: -1, gain: 0 }, vox: { on: false }, nn: '', room: { on: false } });
+    deess: { on: false, f: 6500, thr: -34, amt: 6 }, lim: { on: false, ceil: -1, gain: 0 }, vox: { on: false }, nn: '', room: { on: false }, proOff: false });
   const settings = Object.assign(
     {
       gainDb: 0, monitorSelf: false, monitorVol: 0.8, rawMic: true,
