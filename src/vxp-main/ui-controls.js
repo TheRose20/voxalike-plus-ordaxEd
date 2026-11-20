@@ -32,30 +32,30 @@
   }
   /** Крутилка вместо ползунка (те же параметры, что у slider). Тянуть вверх/вниз — менять; при нажатии рядом всплывает увеличенная крутилка;
    *  двойной клик — сброс; стрелки с клавиатуры. Рисуется SVG-дугами, обновляется только при движении. */
-  const KN = { a0: 135, sw: 270 };
-  const knArc = (r, f0, f1) => {
-    const pt = (f) => { const a = ((KN.a0 + KN.sw * f) * Math.PI) / 180; return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; };
+  const ROT = { a0: 135, sw: 270 };
+  const rotArc = (r, f0, f1) => {
+    const pt = (f) => { const a = ((ROT.a0 + ROT.sw * f) * Math.PI) / 180; return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; };
     const [x0, y0] = pt(f0), [x1, y1] = pt(f1);
-    return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + ((f1 - f0) * KN.sw > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
+    return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + ((f1 - f0) * ROT.sw > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
   };
-  function knobDial(doc) {
+  function rotDialSvg(doc) {
     const NS = 'http://www.w3.org/2000/svg', mk = (n, a) => { const e = doc.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
     const svg = mk('svg', { viewBox: '0 0 100 100', class: 'vxp-kdial' });
-    const track = mk('path', { d: knArc(38, 0, 1), class: 'kt', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round' });
+    const track = mk('path', { d: rotArc(38, 0, 1), class: 'kt', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round' });
     const val = mk('path', { class: 'kv', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round' });
     const dot = mk('circle', { r: 5, class: 'kd' });
     svg.append(track, val, dot);
     svg._draw = (f, bi) => {
       const f0 = bi ? 0.5 : 0, a = Math.min(f0, f), b = Math.max(f0, f);
-      val.setAttribute('d', b - a < 0.002 ? '' : knArc(38, a, b));
-      const ang = ((KN.a0 + KN.sw * f) * Math.PI) / 180;
+      val.setAttribute('d', b - a < 0.002 ? '' : rotArc(38, a, b));
+      const ang = ((ROT.a0 + ROT.sw * f) * Math.PI) / 180;
       dot.setAttribute('cx', (50 + 38 * Math.cos(ang)).toFixed(2)); dot.setAttribute('cy', (50 + 38 * Math.sin(ang)).toFixed(2));
     };
     return svg;
   }
-  function knob({ label, min, max, step = 1, get, set, fmt, title, onCommit, def = 0 }) {
+  function rotKnob({ label, min, max, step = 1, get, set, fmt, title, onCommit, def = 0 }) {
     const doc = document, bi = min < 0 && max > 0;
-    const dial = knobDial(doc), out = h('output'), lb = h('span', { class: 'vxp-kl' }, label);
+    const dial = rotDialSvg(doc), out = h('output'), lb = h('span', { class: 'vxp-kl' }, label);
     const box = h('div', { class: 'vxp-kbox' }, dial, out);
     const el = h('div', { class: 'vxp-knob', title: (title || '') + tr('\n\nТяните вверх/вниз — крутилка увеличится. Двойной клик — сброс.', '\n\nDrag up/down — the knob grows. Double-click resets.'), tabindex: '0', role: 'slider', 'aria-valuemin': String(min), 'aria-valuemax': String(max) }, box, lb);
     const dec = (String(step).split('.')[1] || '').length;
@@ -197,9 +197,9 @@
     const voiceBox = h('div', { class: 'vxp-vbox', style: grid },
       h('div', { class: 'vxp-pnh' }, svgIcon('wave'), h('b', null, tr('Голос', 'Voice'))),
       h('div', { class: 'vxp-knobrow' },
-        knob({ label: iconLabel('vol', tr('Громкость', 'Volume')), min: -12, max: 12, get: () => settings.fx.gain, set: set('gain'), fmt: (v) => fmtSigned(v, tr('дБ', 'dB')) || tr('0 дБ', '0 dB'), title: tr('Громкость моей дорожки (с защитой от перегруза). Двойной клик — сброс', 'Volume of my track (overload-protected). Double-click — reset') }),
-        knob({ label: iconLabel('note', tr('Питч', 'Pitch')), min: -12, max: 12, step: 1, get: () => settings.fx.pitch, set: set('pitch'), fmt: fmtSemi, title: tr('Высота голоса в полутонах, длительность не меняется. Двойной клик — сброс', 'Voice pitch in semitones, duration unchanged. Double-click — reset') }),
-        knob({ label: iconLabel('clock', tr('Скорость', 'Speed')), min: 0.5, max: 2, step: 0.05, def: 1, get: () => settings.fx.speed, set: set('speed'), fmt: (v) => '×' + (+v).toFixed(2), title: tr('Темп моей дорожки: быстрее — короче, медленнее — длиннее. Высота голоса не меняется. Двойной клик — сброс', 'Tempo of my track: faster — shorter, slower — longer. Pitch unchanged. Double-click — reset') })),
+        rotKnob({ label: iconLabel('vol', tr('Громкость', 'Volume')), min: -12, max: 12, get: () => settings.fx.gain, set: set('gain'), fmt: (v) => fmtSigned(v, tr('дБ', 'dB')) || tr('0 дБ', '0 dB'), title: tr('Громкость моей дорожки (с защитой от перегруза). Двойной клик — сброс', 'Volume of my track (overload-protected). Double-click — reset') }),
+        rotKnob({ label: iconLabel('note', tr('Питч', 'Pitch')), min: -12, max: 12, step: 1, get: () => settings.fx.pitch, set: set('pitch'), fmt: fmtSemi, title: tr('Высота голоса в полутонах, длительность не меняется. Двойной клик — сброс', 'Voice pitch in semitones, duration unchanged. Double-click — reset') }),
+        rotKnob({ label: iconLabel('clock', tr('Скорость', 'Speed')), min: 0.5, max: 2, step: 0.05, def: 1, get: () => settings.fx.speed, set: set('speed'), fmt: (v) => '×' + (+v).toFixed(2), title: tr('Темп моей дорожки: быстрее — короче, медленнее — длиннее. Высота голоса не меняется. Двойной клик — сброс', 'Tempo of my track: faster — shorter, slower — longer. Pitch unchanged. Double-click — reset') })),
     );
     const nrAB = h('div', { class: 'vxp-ab' },
       h('button', { class: 'vxp-btn small', type: 'button', title: tr('Послушать мою дорожку без шумодава (повторный клик — стоп)', 'Listen to my track without denoise (click again to stop)'), onclick: () => abPlay(target, false) }, tr('▶ Без', '▶ Without')),
