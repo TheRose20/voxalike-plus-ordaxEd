@@ -1385,7 +1385,8 @@ canvas.vxp-eqcv {
 .vxp-recbtn:disabled{opacity:.4}
 
 /* выдвижная панель ORDAX FX справа (эффектор + эквалайзер); сдвиг только через transform */
-.vxp-fxdraw{position:absolute;top:0;right:0;bottom:0;width:310px;max-width:92vw;z-index:6;transform:translateX(100%);transition:transform .2s ease;background:var(--vcard);border-left:1px solid var(--vl);padding:14px;display:grid;gap:12px;align-content:start;overflow-y:auto}
+.vxp-fxdraw{position:absolute;top:0;right:0;bottom:0;width:310px;max-width:92vw;z-index:6;transform:translateX(100%);transition:transform .2s ease;background:var(--vcard);border-left:1px solid var(--vl)}
+.vxp-fxin{height:100%;box-sizing:border-box;padding:14px;display:grid;gap:12px;align-content:start;overflow-y:auto}
 .vxp-fxdraw.open{transform:none;box-shadow:-10px 0 24px rgba(0,0,0,.35)}
 .vxp-fxdh{display:flex;align-items:center;justify-content:space-between;font-size:13px;letter-spacing:.06em;color:var(--vt)}
 .vxp-fxds{display:grid;gap:8px;padding:10px;border:1px solid var(--vl);border-radius:12px;background:var(--v1)}

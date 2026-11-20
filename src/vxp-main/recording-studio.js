@@ -189,9 +189,10 @@
       /* выдвижная вкладка справа: эффектор и эквалайзер */
       this.fxTab = h('button', { class: 'vxp-fxtab', type: 'button', title: tr('Эффектор и эквалайзер', 'Effector and EQ'), onclick: () => this.toggleFxDrawer() }, h('span', null, 'ORDAX FX'));
       this.fxDraw = h('aside', { class: 'vxp-fxdraw' + (settings.studioFxOpen ? ' open' : ''), 'aria-label': 'ORDAX FX' }, this.fxTab,
-        h('div', { class: 'vxp-fxdh' }, h('b', null, 'ORDAX FX'), h('button', { class: 'vxp-btn small', type: 'button', onclick: () => this.toggleFxDrawer(false) }, '✕')),
-        h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Эффектор голоса', 'Voice effector'))), fx.effector),
-        h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Эквалайзер и динамика', 'EQ and dynamics'))), fx.pro));
+        h('div', { class: 'vxp-fxin' },
+          h('div', { class: 'vxp-fxdh' }, h('b', null, 'ORDAX FX'), h('button', { class: 'vxp-btn small', type: 'button', onclick: () => this.toggleFxDrawer(false) }, '✕')),
+          h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Эффектор голоса', 'Voice effector'))), fx.effector),
+          h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Эквалайзер и динамика', 'EQ and dynamics'))), fx.pro)));
       this.root.append(this.chatDock, this.fxDraw);
       this.doc.body.append(this.root);
       if (!this.popup) this.dockChat();
