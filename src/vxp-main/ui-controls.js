@@ -30,6 +30,71 @@
     el._sync(); widgets.add(el);
     return el;
   }
+  /** Крутилка вместо ползунка (те же параметры, что у slider). Тянуть вверх/вниз — менять; при нажатии рядом всплывает увеличенная крутилка;
+   *  двойной клик — сброс; стрелки с клавиатуры. Рисуется SVG-дугами, обновляется только при движении. */
+  const KN = { a0: 135, sw: 270 };
+  const knArc = (r, f0, f1) => {
+    const pt = (f) => { const a = ((KN.a0 + KN.sw * f) * Math.PI) / 180; return [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; };
+    const [x0, y0] = pt(f0), [x1, y1] = pt(f1);
+    return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + 'A' + r + ' ' + r + ' 0 ' + ((f1 - f0) * KN.sw > 180 ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2);
+  };
+  function knobDial(doc) {
+    const NS = 'http://www.w3.org/2000/svg', mk = (n, a) => { const e = doc.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+    const svg = mk('svg', { viewBox: '0 0 100 100', class: 'vxp-kdial' });
+    const track = mk('path', { d: knArc(38, 0, 1), class: 'kt', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round' });
+    const val = mk('path', { class: 'kv', fill: 'none', 'stroke-width': 9, 'stroke-linecap': 'round' });
+    const dot = mk('circle', { r: 5, class: 'kd' });
+    svg.append(track, val, dot);
+    svg._draw = (f, bi) => {
+      const f0 = bi ? 0.5 : 0, a = Math.min(f0, f), b = Math.max(f0, f);
+      val.setAttribute('d', b - a < 0.002 ? '' : knArc(38, a, b));
+      const ang = ((KN.a0 + KN.sw * f) * Math.PI) / 180;
+      dot.setAttribute('cx', (50 + 38 * Math.cos(ang)).toFixed(2)); dot.setAttribute('cy', (50 + 38 * Math.sin(ang)).toFixed(2));
+    };
+    return svg;
+  }
+  function knob({ label, min, max, step = 1, get, set, fmt, title, onCommit, def = 0 }) {
+    const doc = document, bi = min < 0 && max > 0;
+    const dial = knobDial(doc), out = h('output'), lb = h('span', { class: 'vxp-kl' }, label);
+    const el = h('div', { class: 'vxp-knob', title: (title || '') + tr('\n\nТяните вверх/вниз. Двойной клик — сброс.', '\n\nDrag up/down. Double-click resets.'), tabindex: '0', role: 'slider', 'aria-valuemin': String(min), 'aria-valuemax': String(max) }, lb, dial, out);
+    const dec = (String(step).split('.')[1] || '').length;
+    const q = (v) => +clamp(Math.round((v - min) / step) * step + min, min, max).toFixed(dec);
+    const frac = (v) => clamp((v - min) / (max - min), 0, 1);
+    let loupe = null, ldial = null, lout = null, cur = get();
+    const show = (v) => { cur = v; dial._draw(frac(v), bi); out.textContent = fmt(v); el.setAttribute('aria-valuenow', String(v)); if (ldial) { ldial._draw(frac(v), bi); lout.textContent = fmt(v); } };
+    const openLoupe = () => {
+      const host = el.closest('.vxp-studio, .vxp-panel') || doc.body;
+      ldial = knobDial(doc); lout = h('output');
+      loupe = h('div', { class: 'vxp-kloupe' }, h('span', null, label && label.cloneNode ? label.cloneNode(true) : label), ldial, lout);
+      host.append(loupe);
+      const r = el.getBoundingClientRect(), w = 150, hh = 190;
+      loupe.style.left = clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px';
+      loupe.style.top = clamp(r.top - hh - 6 < 8 ? r.bottom + 6 : r.top - hh - 6, 8, innerHeight - hh - 8) + 'px';
+      ldial._draw(frac(cur), bi); lout.textContent = fmt(cur);
+    };
+    const closeLoupe = () => { if (loupe) loupe.remove(); loupe = ldial = lout = null; };
+    dial.addEventListener('pointerdown', (e) => {
+      if (e.button) return; e.preventDefault(); el.focus();
+      dial.setPointerCapture(e.pointerId); openLoupe();
+      const y0 = e.clientY, x0 = e.clientX, v0 = cur, span = 240;
+      const move = (ev) => {
+        const d = (y0 - ev.clientY) + (ev.clientX - x0) * 0.5, k = ev.shiftKey ? 0.2 : 1;
+        const v = q(v0 + (d / span) * (max - min) * k);
+        if (v !== cur) { set(v, false); show(v); }
+      };
+      const up = () => { dial.removeEventListener('pointermove', move); dial.removeEventListener('pointerup', up); dial.removeEventListener('pointercancel', up); closeLoupe(); set(cur, true); onCommit && onCommit(cur); };
+      dial.addEventListener('pointermove', move); dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
+    });
+    dial.addEventListener('dblclick', () => { set(def, true); show(def); onCommit && onCommit(def); });
+    el.addEventListener('keydown', (e) => {
+      const dir = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -1 : 0;
+      if (!dir) return; e.preventDefault();
+      const v = q(cur + dir * step); set(v, true); show(v); onCommit && onCommit(v);
+    });
+    el._sync = () => show(get());
+    el._sync(); widgets.add(el);
+    return el;
+  }
   function checkbox({ label, get, set, title }) {
     const cb = h('input', { type: 'checkbox' });
     cb.addEventListener('change', () => { set(cb.checked); syncWidgets(); });
@@ -141,9 +206,10 @@
     const grid = 'display:grid;gap:7px';
     const voiceBox = h('div', { class: 'vxp-vbox', style: grid },
       h('div', { class: 'vxp-pnh' }, svgIcon('wave'), h('b', null, tr('Голос', 'Voice'))),
-      slider({ label: iconLabel('vol', tr('Громкость', 'Volume')), min: -12, max: 12, get: () => settings.fx.gain, set: set('gain'), fmt: (v) => fmtSigned(v, tr('дБ', 'dB')) || tr('0 дБ', '0 dB'), title: tr('Громкость моей дорожки (с защитой от перегруза). Двойной клик — сброс', 'Volume of my track (overload-protected). Double-click — reset') }),
-      slider({ label: iconLabel('note', tr('Питч', 'Pitch')), min: -12, max: 12, step: 1, get: () => settings.fx.pitch, set: set('pitch'), fmt: fmtSemi, title: tr('Высота голоса в полутонах, длительность не меняется. Двойной клик — сброс', 'Voice pitch in semitones, duration unchanged. Double-click — reset') }),
-      slider({ label: iconLabel('clock', tr('Скорость', 'Speed')), min: 0.5, max: 2, step: 0.05, def: 1, get: () => settings.fx.speed, set: set('speed'), fmt: (v) => '×' + (+v).toFixed(2), title: tr('Темп моей дорожки: быстрее — короче, медленнее — длиннее. Высота голоса не меняется. Двойной клик — сброс', 'Tempo of my track: faster — shorter, slower — longer. Pitch unchanged. Double-click — reset') }),
+      h('div', { class: 'vxp-knobrow' },
+        knob({ label: iconLabel('vol', tr('Громкость', 'Volume')), min: -12, max: 12, get: () => settings.fx.gain, set: set('gain'), fmt: (v) => fmtSigned(v, tr('дБ', 'dB')) || tr('0 дБ', '0 dB'), title: tr('Громкость моей дорожки (с защитой от перегруза). Двойной клик — сброс', 'Volume of my track (overload-protected). Double-click — reset') }),
+        knob({ label: iconLabel('note', tr('Питч', 'Pitch')), min: -12, max: 12, step: 1, get: () => settings.fx.pitch, set: set('pitch'), fmt: fmtSemi, title: tr('Высота голоса в полутонах, длительность не меняется. Двойной клик — сброс', 'Voice pitch in semitones, duration unchanged. Double-click — reset') }),
+        knob({ label: iconLabel('clock', tr('Скорость', 'Speed')), min: 0.5, max: 2, step: 0.05, def: 1, get: () => settings.fx.speed, set: set('speed'), fmt: (v) => '×' + (+v).toFixed(2), title: tr('Темп моей дорожки: быстрее — короче, медленнее — длиннее. Высота голоса не меняется. Двойной клик — сброс', 'Tempo of my track: faster — shorter, slower — longer. Pitch unchanged. Double-click — reset') })),
     );
     const nrAB = h('div', { class: 'vxp-ab' },
       h('button', { class: 'vxp-btn small', type: 'button', title: tr('Послушать мою дорожку без шумодава (повторный клик — стоп)', 'Listen to my track without denoise (click again to stop)'), onclick: () => abPlay(target, false) }, tr('▶ Без', '▶ Without')),

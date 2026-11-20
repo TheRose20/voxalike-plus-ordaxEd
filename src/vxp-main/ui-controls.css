@@ -1393,3 +1393,19 @@ canvas.vxp-eqcv {
 .vxp-fxtab{position:absolute;left:-44px;top:50%;margin-top:-110px;width:44px;height:220px;border:0;border-radius:14px 0 0 14px;background:var(--va);color:#12090a;cursor:pointer;display:grid;place-items:center;padding:0}
 .vxp-fxtab span{writing-mode:vertical-rl;text-orientation:upright;font-size:14px;font-weight:900;letter-spacing:0;line-height:1}
 .vxp-fxtab:hover{background:var(--va2)}
+
+/* крутилки (Голос: громкость, питч, скорость) */
+.vxp-knobrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;justify-items:center}
+.vxp-knob{display:grid;justify-items:center;gap:3px;min-width:0;outline:none;user-select:none;-webkit-user-select:none;touch-action:none}
+.vxp-knob .vxp-kl{font-size:11px;font-weight:800;color:var(--vt);display:inline-flex;align-items:center;gap:4px;text-align:center}
+.vxp-knob .vxp-kl svg{width:13px;height:13px;flex:none}
+.vxp-knob output{font-size:12px;font-weight:900;color:var(--va)}
+.vxp-kdial{width:62px;height:62px;display:block;cursor:ns-resize}
+.vxp-kdial .kt{stroke:rgba(255,255,255,.12)}
+.vxp-kdial .kv{stroke:var(--va)}
+.vxp-kdial .kd{fill:var(--vt)}
+.vxp-knob:focus-visible .vxp-kdial .kt{stroke:rgba(255,255,255,.3)}
+.vxp-kloupe{position:fixed;z-index:2147483647;width:150px;display:grid;justify-items:center;gap:4px;padding:10px 8px 12px;background:var(--vcard);border:1px solid var(--va);border-radius:18px;box-shadow:0 10px 28px rgba(0,0,0,.55);pointer-events:none;color:var(--vt)}
+.vxp-kloupe span{font-size:12px;font-weight:800}
+.vxp-kloupe .vxp-kdial{width:120px;height:120px;cursor:default}
+.vxp-kloupe output{font-size:22px;font-weight:900;color:var(--va)}
