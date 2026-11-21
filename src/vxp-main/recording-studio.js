@@ -124,7 +124,8 @@
         ed.setPlaying = (p) => bp.replaceChildren(svgIcon(p ? 'stop' : 'phones'), p ? tr('Стоп', 'Stop') : tr('Слушать вместе', 'Listen together'));
         ed.setPlaying(false);
         const toStart = btn('vxp-tb ico', 'skipb', '', tr('Метку в начало', 'Marker to start'), () => { ed.marker = 0; ed.draw(); ed.onMarker && ed.onMarker(); });
-        this.nudgePop = h('div', { class: 'vxp-nudgepop' }, h('div', { class: 'vxp-tgrp' }, ed.btnNudgeL, ed.label, ed.btnNudgeR), ed.playOpts, this.punchChk, this.btnCueClr, checkbox({ label: tr('Выравнивать громкость', 'Auto-level volume'), get: () => settings.autoLevel, set: (v) => { settings.autoLevel = v; saveSettings(); this.applyLevel(); this.updateLoud(); }, title: tr('Подгоняет среднюю громкость моей записи под среднюю громкость оригинала (при записи и сохранении)', 'Matches the average loudness of my take to the original') }));
+        this.nudgePop = h('div', { class: 'vxp-nudgepop' }, h('div', { class: 'vxp-tgrp' }, ed.btnNudgeL, ed.label, ed.btnNudgeR), ed.playOpts, this.punchChk, this.btnCueClr, checkbox({ label: tr('Выравнивать громкость', 'Auto-level volume'), get: () => settings.autoLevel, set: (v) => { settings.autoLevel = v; saveSettings(); this.applyLevel(); this.updateLoud(); }, title: tr('Подгоняет среднюю громкость моей записи под среднюю громкость оригинала (при записи и сохранении)', 'Matches the average loudness of my take to the original') }),
+        slider({ label: tr('Поправка', 'Offset'), min: -12, max: 12, step: 0.5, def: 0, get: () => settings.levelBoost || 0, set: (v, c) => { settings.levelBoost = v; if (c) saveSettings(); this.applyLevel(); this.updateLoud(); }, fmt: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' ' + tr('дБ', 'dB'), title: tr('Насколько громче (+) или тише (−) оригинала должна получиться запись при включённом выравнивании. Двойной клик — сброс в 0', 'How much louder (+) or quieter (−) than the original the take should end up when auto-level is on. Double-click resets to 0') }));
         ed.onCues = (arr) => { try { const s = settings.cues = settings.cues || {}; if (this.clip) { if (arr.length) s[this.clip.id] = arr; else delete s[this.clip.id]; const ks = Object.keys(s); if (ks.length > 80) delete s[ks[0]]; saveSettings(); } } catch {} };
         this.btnCue = btn('vxp-tb', 'flag', '', tr('Метка в текущей точке (M). Двойной клик по линейке — тоже. Рядом с меткой — убирает', 'Marker at the current point (M). Double-click the ruler too. Near a marker — removes it'), () => this.addCue());
         this.btnCueClr = h('button', { class: 'vxp-btn small', type: 'button', onclick: () => ed.clearCues() }, tr('Убрать все метки', 'Clear all markers'));
@@ -396,7 +397,8 @@
           if (r.o != null && r.m != null) {
             lv = Math.max(-18, Math.min(12, r.o - r.m));
             const pk = r.peak(); if (pk > 0 && lv > 0) lv = Math.min(lv, -0.5 - 20 * Math.log10(pk * Math.pow(10, (m.params.gain || 0) / 20)));
-            lv = Math.round(lv * 10) / 10;
+            lv += settings.levelBoost || 0; // поправка пользователя: поверх подгонки, без ограничения по пику (за пики отвечает лимитер)
+            lv = Math.round(Math.max(-24, Math.min(24, lv)) * 10) / 10;
           }
         }
         if ((m.params.level || 0) !== lv) { m.params.level = lv; this._loudKey = null; }
