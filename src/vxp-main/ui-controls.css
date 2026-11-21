@@ -1442,3 +1442,5 @@ canvas.vxp-eqcv {
 .vxp-qbig:hover:not(:disabled){background:color-mix(in srgb,var(--va) 32%,var(--vcard))}
 .vxp-qbig:disabled{opacity:.6;cursor:default}
 .vxp-qhead .vxp-check{justify-self:start}
+
+.vxp-brand .vxp-brose{font-size:1.05em;line-height:1;margin:0 -1px}
