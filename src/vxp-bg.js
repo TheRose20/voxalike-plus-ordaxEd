@@ -156,6 +156,7 @@
         if (--budget < 0) break;
         const tn = el.tagName.toUpperCase();
         if (marked.has(el) || ours(el)) continue;
+        if (tn === 'VIDEO' || (el.closest && el.closest('.talk-stage-frame'))) continue; // видео игры не трогаем: фильтр на нём даёт стоп-кадр/пустоту
         if (tn === 'IMG' || tn === 'CANVAS' || tn === 'SVG' || tn === 'VIDEO') { // крупные картинки сайта с чёрным фоном: смешиваем так, что чёрное становится прозрачным
           const rr = el.getBoundingClientRect(); if (rr.width >= vw * 0.5 && rr.height >= vh * 0.4) { el.setAttribute('data-vxp-bl', ''); marked.add(el); }
           continue;
@@ -184,6 +185,7 @@
             const r = el.getBoundingClientRect(); if (r.width * r.height < vw * vh * 0.22) continue;
             for (const ps of ['::before', '::after']) { const p = getComputedStyle(el, ps); if (p.content !== 'none' && ((p.backgroundImage && p.backgroundImage !== 'none') || alphaOf(p.backgroundColor) > 0.3) && !el.hasAttribute('data-vxp-clrb')) { el.setAttribute('data-vxp-clrb', ''); marked.add(el); } }
             const tn = el.tagName.toUpperCase();
+            if (tn === 'VIDEO' || (el.closest && el.closest('.talk-stage-frame'))) continue;
             if (tn === 'IMG' || tn === 'CANVAS' || tn === 'SVG' || tn === 'VIDEO') { if (!el.hasAttribute('data-vxp-bl')) { el.setAttribute('data-vxp-bl', ''); marked.add(el); } continue; }
             const cs = getComputedStyle(el);
             if (cs.backgroundImage && cs.backgroundImage !== 'none') { if (!el.hasAttribute('data-vxp-bl')) { el.setAttribute('data-vxp-bl', ''); marked.add(el); } continue; }
