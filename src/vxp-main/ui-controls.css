@@ -1444,3 +1444,6 @@ canvas.vxp-eqcv {
 .vxp-qhead .vxp-check{justify-self:start}
 
 .vxp-brand .vxp-brose{font-size:1.2em;line-height:1;margin:0 1px;color:#e0405a;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif}
+
+/* ники в чате комнаты — цвет оформления (и на странице, и в студии) */
+.in-game-room-chat .room-chat-message strong,.in-game-room-chat .room-chat-message .supporter-name,.vxp-chatslot .room-chat-message .supporter-name{color:var(--va2)!important}

@@ -24,7 +24,7 @@
 (() => {
   'use strict';
   if (window.__VXP__) return;
-  const VERSION = '1.46.3';
+  const VERSION = '1.46.4';
   const VXP = (window.__VXP__ = { version: VERSION });
   const IS_FF = /firefox/i.test(navigator.userAgent);
 
@@ -141,7 +141,7 @@
   const THEME = { id: 'ordax', acc: '#ff5a00', acc2: '#ff8a3d', rgb: '255,90,0', mine: '#ff8a3d', mineRGB: '255,138,61', sel: '#ffd9bf' };
   function themeStyleText() {
     const light = THEME.id === 'light';
-    return '.vxp-panel,.vxp-studio,.vxp-toasts,.vxp-count{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';' + (light ? LIGHT_VARS : '') + '}.vxp-fxs{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + '}';
+    return '.vxp-panel,.vxp-studio,.vxp-toasts,.vxp-count,.in-game-room-chat{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';' + (light ? LIGHT_VARS : '') + '}.vxp-fxs{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + '}';
   }
   function computeTheme() {
     let spec = THEMES.find((t) => t[0] === settings.theme) || THEMES[0], acc = spec[3], acc2 = spec[4];
