@@ -1457,3 +1457,7 @@ canvas.vxp-eqcv {
 
 /* 1.46.7: ники во всех видах сообщений (в т.ч. у обычных, не supporter) и поверх градиентной заливки */
 .in-game-room-chat .room-chat-message :is(strong,b,[class*="name"],[class*="author"],[class*="nick"],[class*="sender"]),.vxp-floatchat .room-chat-message :is(strong,b,[class*="name"],[class*="author"],[class*="nick"],[class*="sender"]){color:var(--va2)!important;-webkit-text-fill-color:var(--va2)!important;background:none!important;text-shadow:none!important}
+
+/* выравнивание громкости + поправка: одна связанная группа */
+.vxp-lvgrp{display:flex;flex-direction:column;gap:6px;padding:6px 8px 6px 10px;border:1px solid rgba(var(--va3),.3);border-left:3px solid var(--va);border-radius:8px;background:rgba(var(--va3),.06)}
+.vxp-lvgrp .vxp-slider{margin-left:0}
