@@ -1460,3 +1460,10 @@ canvas.vxp-eqcv {
 /* выравнивание громкости + поправка: одна связанная группа */
 .vxp-lvgrp{display:flex;flex-direction:column;gap:6px;padding:6px 8px 6px 10px;border:1px solid rgba(var(--va3),.3);border-left:3px solid var(--va);border-radius:8px;background:rgba(var(--va3),.06)}
 .vxp-lvgrp .vxp-slider{margin-left:0}
+
+/* студия: текстовый бренд вместо картинки */
+.vxp-brandx{justify-content:center;padding:4px 0 8px}
+.vxp-brandx b,.vxp-brandx i{font-size:20px}
+.vxp-brandx .vxp-brose{font-size:1.3em}
+.vxp-headl{width:auto}
+@media (max-width:1260px){.vxp-sidebrand{display:none}}
