@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const NAME = 'fx', VERSION = '1.2.1';
+  const NAME = 'fx', VERSION = '1.3.0';
   const KEY = 'vxp-fx:v1';
 
   /* ---------------- параметры ---------------- */
@@ -15,6 +15,7 @@
     on: false, preset: '',
     pitch: 0,          // полутонов, -24..24
     formant: 0,        // полутонов, -12..12 (тембр «размера» горла)
+    fkeep: 0,          // 1 — старый режим: тембр (формант) принудительно сохраняется спектральной коррекцией; 0 — как стандартный питч
     sub: 0, up: 0, upInt: 7, uni: 0, det: 20, whisper: 0,
     robot: 0, robotHz: 110, ring: 0, ringHz: 30, growl: 0, growlHz: 70,
     drive: 0, crush: 0, low: 0, high: 0, mix: 100, level: 0,
@@ -98,17 +99,18 @@
 
   /** Сдвиг высоты (semis) и формант (form) независимо. ctx кеширует огибающие исходника и готовые голоса. */
   function shiftVoice(ctx, semis, form) {
-    const key = semis.toFixed(3) + '|' + form.toFixed(3);
+    const keep = !!ctx.keep, key = semis.toFixed(3) + '|' + form.toFixed(3) + (keep ? 'k' : 'n');
     if (ctx.cache.has(key)) return ctx.cache.get(key);
     const mk = ctx.fp + '|' + key, hit = memo.get(mk);
     if (hit) { ctx.cache.set(key, hit); return hit; }
     const { x, sr, dsp } = ctx;
     let res;
     if (!semis && !form) res = x;
+    else if (!keep && !form) res = dsp.pitchShift(x, sr, semis); // как стандартный питч, без спектральной коррекции
     else {
       const y = semis ? dsp.pitchShift(x, sr, semis) : x;
       const N = 1024, H = 256, K = N >> 1, L = Math.max(40, Math.round(sr / 450)), env = makeEnv(N, L);
-      const r = Math.pow(2, form / 12);
+      const r = Math.pow(2, (form + (keep ? 0 : semis)) / 12);
       if (!ctx.envX && envMemo.fp === ctx.fp) ctx.envX = envMemo.e;
       if (!ctx.envX) { // огибающие исходника по кадрам — один раз на все голоса
         ctx.envX = [];
@@ -221,7 +223,7 @@
   function process(x, sr, P0, dsp) {
     const P = norm(P0), n = x.length;
     if (!n) return x;
-    const ctx = { x, sr, dsp: dsp || window.__VXP__.dsp, cache: new Map(), envX: null, fp: fingerprint(x, sr) };
+    const ctx = { x, sr, dsp: dsp || window.__VXP__.dsp, cache: new Map(), envX: null, fp: fingerprint(x, sr), keep: P.fkeep > 0 };
     const rmsIn = rmsOf(x);
     const main = shiftVoice(ctx, P.pitch, P.formant);
     const W = P.whisper / 100;
@@ -287,6 +289,8 @@
 .vfx-knob.k-sm .vv{font-size:10.5px}.vfx-knob.k-big .vv{font-size:14px}
 .vfx-int{display:flex;gap:4px;justify-content:center;margin-top:2px}
 .vfx-int button{padding:3px 7px;border-radius:7px;border:1px solid #2c3040;background:#14161c;color:#99a0b3;font:800 10px/1 inherit;cursor:pointer}
+.vfx-keep{padding:3px 9px;border-radius:7px;border:1px solid #2c3040;background:#14161c;color:#99a0b3;font:800 10px/1 inherit;cursor:pointer}
+.vfx-keep.on{background:var(--va,#ff5a00);border-color:var(--va,#ff5a00);color:#fff}
 .vfx-int button.on{background:var(--va,#ff5a00);border-color:var(--va,#ff5a00);color:#fff}
 .vfx-slots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .vfx-slot{border:1px solid #232634;border-radius:14px;background:linear-gradient(#10121a,#0a0b10);padding:8px 6px 8px;display:grid;gap:4px;justify-items:center}
@@ -377,7 +381,7 @@
       for (const s of slotEls) s._upd();
     }
     function applyPreset(q, c) {
-      settings.fx.vox = Object.assign({}, DEF, q.p, { on: true, preset: q.id });
+      const fk = val('fkeep'); settings.fx.vox = Object.assign({}, DEF, q.p, { on: true, preset: q.id, fkeep: fk });
       if (q.space) settings.fx.space = spaceOf(q.space);
       saveSettings(); syncAll(); syncPreset(); const t = ctxNow || c; t && t.commit();
       if (api.syncWidgets) api.syncWidgets();
@@ -433,6 +437,9 @@
         K('formant', tr('Формант', 'Formant'), -12, 12, 1, pt, 'big', { bi: true, title: tr('Размер «горла»: вниз — гигант, вверх — малыш', 'Throat size: down — a giant, up — a tiny one') }),
         harm,
         K('sub', tr('Октава вниз', 'Sub octave'), 0, 100, 1, pc, 'big', { title: tr('Копия голоса на октаву ниже: вес и бас', 'A copy an octave lower: weight and bass') }));
+      const keepBtn = h('button', { type: 'button', class: 'vfx-keep', title: tr('Выключено: питч звучит как стандартный (формант едет вместе с высотой). Включено: тембр голоса принудительно сохраняется спектральной коррекцией — звук «чище по тембру», но возможны артефакты', 'Off: pitch sounds like the standard one (formant follows pitch). On: timbre is forced to stay via spectral correction — may add artifacts'), onclick: () => { patch({ fkeep: val('fkeep') > 0 ? 0 : 1 }, true); syncKeep(); } }, tr('Сохранять тембр', 'Keep timbre'));
+      const syncKeep = () => keepBtn.classList.toggle('on', val('fkeep') > 0);
+      syncKeep(); knobs.add({ _sync: syncKeep });
       const row2 = h('div', { class: 'vfx-row' },
         K('uni', tr('Хор', 'Chorus'), 0, 4, 1, (v) => (v ? v + '' : tr('выкл', 'off')), 'mid', { title: tr('Слегка расстроенные двойники (0–4)', 'Slightly detuned doubles (0–4)') }),
         K('det', tr('Расстройка', 'Detune'), 0, 60, 1, (v) => v + tr(' ц', ' ct'), 'mid', { title: tr('Насколько двойники расстроены', 'How detuned the doubles are') }),
@@ -476,7 +483,7 @@
       const x = h('button', { class: 'vfx-x', type: 'button', title: tr('Закрыть (Esc)', 'Close (Esc)'), onclick: close }, '✕');
 
       const card = h('div', { class: 'vfx-card' }, x, top,
-        h('div', { class: 'vfx-body' }, h('div', { class: 'vfx-field' }, row1, row2, slots), side),
+        h('div', { class: 'vfx-body' }, h('div', { class: 'vfx-field' }, row1, h('div', { class: 'vfx-int' }, keepBtn), row2, slots), side),
         foot,
         h('div', { class: 'vfx-hint' }, tr('Эффектор обрабатывает записанную дорожку, на сложных настройках расчёт занимает несколько секунд. Эхо и зал добавляются в блоке «Пространство» панели.', 'The effector processes the recorded take; heavy settings may take a few seconds. Echo and hall are added in the panel’s “Space” block.')));
       ov.append(styleEl, defs, card);
