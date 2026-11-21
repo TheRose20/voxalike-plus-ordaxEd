@@ -1279,7 +1279,6 @@ canvas.vxp-eqcv {
 .vxp-chatslot{flex:1;min-height:0;display:flex;flex-direction:column}
 .room-chat-panel.vxp-floatchat{box-sizing:border-box;position:fixed!important;right:auto!important;bottom:auto!important;transform:none!important;max-width:none!important;max-height:none!important;margin:0!important;flex-direction:column;min-height:0;box-shadow:none!important;border:0!important;border-radius:0 0 16px 16px!important;background:transparent!important;overflow:hidden;z-index:2147483601!important}
 .vxp-chat-over{z-index:2147483601!important}
-.vxp-chat-over>*:not(.room-chat-panel){visibility:hidden!important;pointer-events:none!important}
 .vxp-chat-over .in-game-room-chat-actions{display:none!important}
 .vxp-floatchat .room-chat-label{display:none!important}
 .vxp-floatchat .room-chat-body{flex:1;min-height:0;display:grid!important;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;background:transparent!important;border:0!important;padding:0!important}
