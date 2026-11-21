@@ -197,8 +197,9 @@
     const spaceBox = h('div', { style: 'display:grid;gap:8px' },
       h('div', { class: 'vxp-pnh' }, svgIcon('echo'), h('b', null, tr('Реверберация', 'Reverb')), reverbOn),
       h('div', { class: 'vxp-row' }, ...typeBtns),
-      slider({ label: tr('Размер', 'Size'), min: 0, max: 100, step: 1, def: 50, get: () => settings.fx.space.size, set: (v, d) => spaceSet({ size: v }, d), fmt: (v) => v + '%', title: tr('Размер помещения / время между повторами', 'Room size / time between repeats') }),
-      slider({ label: tr('Смешивание', 'Mix'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.space.mix, set: (v, d) => { spaceSet({ mix: v }, d); if (d) syncWidgets(); }, fmt: (v) => (v ? v + '%' : tr('выкл', 'off')), title: tr('Сколько «пространства» добавить. Двойной клик — выключить', 'How much space to add. Double-click — off') }));
+      h('div', { class: 'vxp-knobrow vxp-k2' },
+      rotKnob({ label: tr('Размер', 'Size'), min: 0, max: 100, step: 1, def: 50, get: () => settings.fx.space.size, set: (v, d) => spaceSet({ size: v }, d), fmt: (v) => v + '%', title: tr('Размер помещения / время между повторами', 'Room size / time between repeats') }),
+      rotKnob({ label: tr('Смешивание', 'Mix'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.space.mix, set: (v, d) => { spaceSet({ mix: v }, d); if (d) syncWidgets(); }, fmt: (v) => (v ? v + '%' : tr('выкл', 'off')), title: tr('Сколько «пространства» добавить. Двойной клик — выключить', 'How much space to add. Double-click — off') })));
     spaceBox._sync = () => { const sp = settings.fx.space; typeBtns.forEach((b) => b.classList.toggle('primary', b.dataset.t === sp.type && !!sp.mix)); };
     spaceBox._sync(); widgets.add(spaceBox);
     /* блоки модулей раскладываются по группам: voice | noise | space | pro (по умолчанию — voice) */

@@ -153,14 +153,14 @@
           const lvl = a.amt >= 70 ? tr('сильное', 'strong') : a.amt >= 35 ? tr('заметное', 'noticeable') : tr('лёгкое', 'light');
           return tr('Эхо ' + lvl + ', около ' + a.t60.toFixed(1) + ' с. Убираю на ' + Math.round(Math.min(100, a.amt * cur().k / 100)) + '%.', 'Echo is ' + lvl + ', about ' + a.t60.toFixed(1) + ' s. Removing ' + Math.round(Math.min(100, a.amt * cur().k / 100)) + '%.');
         };
-        const sl = slider({ label: tr('Сила', 'Amount'), min: 0, max: 150, step: 5, def: 100, get: () => cur().k, set: (v, d) => patch({ k: v }, d), fmt: (v) => v + '%', title: tr('100% — как подобрал анализ. Больше — сильнее убирает, но звук суше. Двойной клик — сброс', '100% — as picked by the analysis. More removes more but sounds drier. Double-click to reset') });
+        const sl = (api.knob || slider)({ label: tr('Сила', 'Amount'), min: 0, max: 150, step: 5, def: 100, get: () => cur().k, set: (v, d) => patch({ k: v }, d), fmt: (v) => v + '%', title: tr('100% — как подобрал анализ. Больше — сильнее убирает, но звук суше. Двойной клик — сброс', '100% — as picked by the analysis. More removes more but sounds drier. Double-click to reset') });
         const ab = h('div', { class: 'vxp-row' },
           h('button', { class: 'vxp-btn small', type: 'button', title: tr('Послушать мою дорожку без этой обработки', 'Listen without this processing'), onclick: () => ctx.ab({ room: { on: false } }) }, tr('▶ Без неё', '▶ Without')),
           h('button', { class: 'vxp-btn small', type: 'button', title: tr('Послушать мою дорожку с обработкой', 'Listen with the processing'), onclick: () => ctx.ab({ room: Object.assign({}, cur(), { on: true }) }) }, tr('▶ С ней', '▶ With')));
         const ic = api.icon ? api.icon('room') : null;
         const head = h('div', { class: 'vxp-pnh' }, ic, h('b', null, tr('Убрать комнату', 'Remove room')), on);
         const t60 = h('div', { class: 'vxp-t60' });
-        const box = h('div', { class: 'vxp-room-pn' }, head, sl, t60, info, ab);
+        const box = h('div', { class: 'vxp-room-pn' }, head, h('div', { class: 'vxp-roomrow' }, sl, h('div', { class: 'vxp-roomtxt' }, t60, info)), ab);
         const showT60 = () => { const a = roomfx.last; t60.textContent = cur().on && a && a.amt >= 3 ? tr('Эхо в записи (T60): ≈ ' + a.t60.toFixed(1) + ' с, определено автоматически', 'Echo in the take (T60): ≈ ' + a.t60.toFixed(1) + ' s, detected automatically') : ''; t60.style.display = t60.textContent ? '' : 'none'; };
         const upd = () => { info.textContent = fmtInfo(); showT60(); };
         box._sync = upd; upd();

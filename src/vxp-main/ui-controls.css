@@ -1422,3 +1422,12 @@ canvas.vxp-eqcv {
 .vxp-nntile.on{background:var(--va);border-color:var(--va);color:#12090a}
 .vxp-nrtools{margin-left:auto;display:flex;align-items:center;gap:8px}
 .vxp-nrtools .vxp-gear{height:28px;width:28px;padding:0!important}
+
+/* пространство: крутилки; убрать комнату: крутилка слева, пояснение справа */
+.vxp-k2{grid-template-columns:repeat(2,1fr)}
+.vxp-roomrow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.vxp-roomtxt{display:grid;gap:6px;min-width:0}
+/* приглушённые акценты вместо ярко-заливных кнопок */
+.vxp-nntile.on,.vxp-row .vxp-btn[data-t].primary{background:color-mix(in srgb,var(--va) 22%,var(--vcard));border-color:var(--va);color:var(--vt)}
+.vxp-fxtab{background:color-mix(in srgb,var(--va) 16%,var(--vcard));color:var(--va);border:1px solid var(--va);border-right:0}
+.vxp-fxtab:hover{background:color-mix(in srgb,var(--va) 28%,var(--vcard))}

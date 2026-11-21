@@ -132,7 +132,7 @@
     onPlayerCard(cb) { cardHooks.push(cb); for (const c of cardCtxs) { try { cb(c); } catch (e) { console.warn('[Voxalike+OrdaxEd] module', e); } } },
     /** fn() → элемент для раздела «Настройки» панели. */
     addSettings(fn) { VXP.settingsExtras.push(fn); },
-    slider, syncWidgets, widgets, hostDoc, dsp: VXP.dsp,
+    slider, knob: rotKnob, syncWidgets, widgets, hostDoc, dsp: VXP.dsp,
     /** {id, build(ctx) → элемент}: блок в панели «Обработка» (ctx: commit(), ab(patch)). */
     addFxExtra(e) { VXP.fxExtras.push(e); for (const hst of fxExtraHosts) { if (!hst.isConnected) { fxExtraHosts.delete(hst); continue; } hst._fill(); } },
   };
