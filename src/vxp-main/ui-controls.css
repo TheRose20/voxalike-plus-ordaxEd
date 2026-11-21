@@ -1434,3 +1434,11 @@ canvas.vxp-eqcv {
 
 .vxp-k3{grid-template-columns:repeat(3,1fr)}
 .vxp-knob.na{opacity:.4}
+
+/* вместо логотипа: большая спокойная кнопка «Записать все заранее» + авто-отправка */
+.vxp-qhead{display:grid;gap:8px;justify-items:center;padding:6px 0 2px}
+.vxp-qbig{width:100%;min-height:54px;display:grid;gap:2px;justify-items:center;align-content:center;font-size:14px;font-weight:900;border:1px solid var(--va);background:color-mix(in srgb,var(--va) 20%,var(--vcard));color:var(--vt);border-radius:14px;cursor:pointer}
+.vxp-qbig small{font-size:11px;font-weight:700;color:var(--vd)}
+.vxp-qbig:hover:not(:disabled){background:color-mix(in srgb,var(--va) 32%,var(--vcard))}
+.vxp-qbig:disabled{opacity:.6;cursor:default}
+.vxp-qhead .vxp-check{justify-self:start}

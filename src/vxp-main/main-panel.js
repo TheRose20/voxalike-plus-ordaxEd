@@ -78,11 +78,11 @@
     });
     panel.editor = editor;
     panel.bufInfo = h('div', { class: 'vxp-hint' });
-    panel.queueBox = h('div', { class: 'vxp-sec', 'data-sec': 'queue', style: 'display:none' });
+    panel.queueBox = h('div', { class: 'vxp-qhead' });
     const fxPanel = fxControls(nativeTarget);
     const root = h('div', { class: 'vxp-panel', id: 'vxp-panel' },
       brandBar(false),
-      brandLogo('wide'),
+      panel.queueBox,
       section('tracks', tr('Дорожки', 'Tracks'), editor.root, panel.bufInfo),
       section('fx', tr('Обработка звука', 'Sound processing'), fxPanel.main),
       section('space', tr('Пространство', 'Space'), fxPanel.space),
@@ -90,7 +90,6 @@
       section('pro', tr('Эквалайзер и динамика', 'EQ and dynamics'), fxPanel.pro),
       section('mic', tr('Запись', 'Recording'), micControls(), guideCheckbox(), timingControls()),
       section('nr', tr('Шумодав', 'Noise suppression'), nrControls()),
-      panel.queueBox,
       section('diag', tr('Диагностика', 'Diagnostics'), diagControls()),
       section('app', tr('Настройки', 'Settings'), checkbox({ label: tr('Статистика игроков в лобби', 'Player stats in the lobby'), get: () => settings.lobbyStats, set: (v) => { settings.lobbyStats = v; saveSettings(); if (!v) qsa('.vxp-pst').forEach((x) => x.remove()); psScan(); }, title: tr('Co-op и PvP рядом с профилем игрока', 'Co-op and PvP next to the player profile') }), themeControl(), langControl(), ...VXP.settingsExtras.map((f) => { try { return f(); } catch { return null; } }), h('div', { class: 'vxp-hint' }, 'Voxalike+OrdaxEd v' + VERSION + tr(' · основано на Voxalike+ (BeshkekArt, MIT)', ' · based on Voxalike+ (BeshkekArt, MIT)'))));
     deck.append(root);
@@ -149,32 +148,24 @@
   onBus('native-rec', () => refreshPanel(true));
   onBus('native-ext', () => { panel.takeRef = null; refreshPanel(true); toast(tr('Буфер записи добавлен к дублю', 'Recording buffer added to the take')); });
 
+  /** Вместо логотипа и списка реплик: кнопка «Записать все заранее» и авто-отправка. Нет реплик у меня — показывается логотип. */
   function renderQueueBox() {
     const box = panel.queueBox; if (!box) return;
     syncRoomFromApp();
     const g = room.state && room.state.game, mine = myLines();
-    if (!g || g.completedAt || !mine.length) { box.style.display = 'none'; return; }
-    const sig = JSON.stringify([g.currentAssignmentIndex, g.takes.length, [...queue.entries()].map(([k, v]) => k + v.status), settings.autoSubmit, settings.collapsed.queue]);
+    const live = !!g && !g.completedAt && !!mine.length;
+    const sig = live ? JSON.stringify([g.currentAssignmentIndex, g.takes.length, [...queue.entries()].map(([k, v]) => k + v.status), settings.autoSubmit]) : 'logo';
     if (sig === panel.lastQueueSig && box.childElementCount) return;
     panel.lastQueueSig = sig;
-    box.style.display = '';
-    box.classList.toggle('collapsed', !!settings.collapsed.queue);
-    const done = mine.filter((a) => ['sent', 'ready'].includes(lineStatus(g, a))).length;
-    const cur = g.assignments[g.currentAssignmentIndex];
+    if (!live) { box.replaceChildren(brandLogo('wide')); return; }
     const left = mine.filter((a) => ['todo', 'now'].includes(lineStatus(g, a)));
+    const done = mine.length - left.length;
     const cb = h('input', { type: 'checkbox' }); cb.checked = settings.autoSubmit;
     cb.addEventListener('change', () => { settings.autoSubmit = cb.checked; saveSettings(); trySubmit(); });
     box.replaceChildren(
-      h('div', { class: 'vxp-title', onclick: () => { settings.collapsed.queue = !settings.collapsed.queue; saveSettings(); panel.lastQueueSig = ''; renderQueueBox(); } },
-        h('span', null, tr('Мои реплики', 'My lines') + ' ', h('span', { class: 'vxp-badge' }, done + '/' + mine.length)), h('span', { class: 'vxp-caret' }, '▾')),
-      h('div', { class: 'vxp-status' }, cur ? (cur.playerId === myId() ? h('b', null, tr('Сейчас ваш ход', 'It\'s your turn')) : [tr('Ход: ', 'Turn: '), h('b', null, cur.playerName || tr('игрок', 'player')), tr(' · реплика ', ' · line ') + (g.currentAssignmentIndex + 1) + '/' + g.assignments.length]) : ''),
-      h('div', { class: 'vxp-lines' }, mine.map((a) => {
-        const st = lineStatus(g, a);
-        return h('div', { class: 'vxp-line' + (st === 'now' ? ' active' : ''), title: a.caption, onclick: () => { if (st !== 'sent') openStudio(a.index); } },
-          h('span', { class: 'n' }, '#' + (a.index + 1)), h('span', { class: 'c' }, a.caption || a.title || a.clipId), h('span', { class: 'vxp-chip ' + st }, statusText(st)));
-      })),
-      h('div', { class: 'vxp-row' },
-        h('button', { class: 'vxp-btn primary wide', type: 'button', disabled: !left.length, onclick: () => openStudio(left[0] && left[0].index) }, left.length ? tr('🎙 Записать все заранее (', '🎙 Record all in advance (') + left.length + ')' : tr('✓ Все реплики готовы', '✓ All lines ready'))),
+      h('button', { class: 'vxp-btn vxp-qbig', type: 'button', disabled: !left.length, title: tr('Открыть студию и записать все свои реплики заранее', 'Open the studio and record all your lines in advance'), onclick: () => openStudio(left[0] && left[0].index) },
+        left.length ? tr('🎙 Записать все заранее (', '🎙 Record all in advance (') + left.length + ')' : tr('✓ Все реплики готовы', '✓ All lines ready'),
+        h('small', null, tr('записано ', 'recorded ') + done + '/' + mine.length)),
       h('label', { class: 'vxp-check', title: tr('Когда подходит ваша очередь, заранее записанная реплика отправляется сама', 'When your turn comes, a pre-recorded line is submitted automatically') }, cb, tr('Авто-отправка в мой ход', 'Auto-submit on my turn')));
   }
   onBus('queue', () => { panel.lastQueueSig = ''; renderQueueBox(); studio && studio.renderList(); });
