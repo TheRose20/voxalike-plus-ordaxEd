@@ -380,11 +380,12 @@
         for (const [x, a, b] of parts) for (let i = a; i + W <= b; i += W) { let e = 0; for (let k = i; k < i + W; k++) e += x[k] * x[k]; e /= W; if (e > 1e-5) { sum += e; n++; } }
         return n ? 10 * Math.log10(sum / n) + gainDb : null;
       };
-      const parts = m ? (m.segs || [{ a: 0, b: m.base.length }]).map((q) => [m.base, q.a, Math.min(q.b, m.base.length)]) : [];
+      // моя запись меряется уже после всей цепочки (шумодав, эквалайзер, компрессор, эффекты), но до громкости и лимитера
+      const pre = m ? renderPre(m) : null;
       return {
         o: ref ? meas([[ref.samples, 0, ref.samples.length]], ref.sr, 0) : null,
-        m: m ? meas(parts, m.sr, (m.params.gain || 0)) : null,
-        peak: () => { let pk = 0; for (const [x, a, b] of parts) for (let i = a; i < b; i++) { const v = Math.abs(x[i]); if (v > pk) pk = v; } return pk; },
+        m: pre ? meas([[pre, 0, pre.length]], m.sr, (m.params.gain || 0)) : null,
+        peak: () => { let pk = 0; if (pre) for (let i = 0; i < pre.length; i++) { const v = Math.abs(pre[i]); if (v > pk) pk = v; } return pk; },
       };
     }
     /** Выравнивание: m.params.level (дБ) подгоняет мою запись под среднюю громкость оригинала; без пережима (пик ≤ −0.5 дБ). */
@@ -404,10 +405,12 @@
         if ((m.params.level || 0) !== lv) { m.params.level = lv; this._loudKey = null; }
       } catch {}
     }
-    updateLoud() {
+    /** Замер идёт по обработанному звуку (тяжёлый) — склеиваем частые вызовы. */
+    updateLoud() { clearTimeout(this._ulT); this._ulT = setTimeout(() => this._updateLoud(), 200); }
+    _updateLoud() {
       try {
         const m = this.model, ref = this.ref;
-        const key = this.index + '|' + (ref ? ref.samples.length : 0) + '|' + (m ? m.segs && JSON.stringify(m.segs.map((q) => [q.a, q.b])) + '|' + (m.params.gain || 0) + '|' + (m.params.level || 0) : '');
+        const key = this.index + '|' + (ref ? ref.samples.length : 0) + '|' + (m ? m.segs && JSON.stringify(m.segs.map((q) => [q.a, q.b])) + '|' + JSON.stringify(m.params) : '');
         if (key === this._loudKey) return; this._loudKey = key;
         const r = this.measureLoud();
         const fmt = (v) => v == null ? '' : tr('средняя ', 'avg ') + v.toFixed(1).replace('-', '−') + ' ' + tr('дБ', 'dB');

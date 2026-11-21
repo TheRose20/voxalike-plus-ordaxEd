@@ -616,27 +616,43 @@ registerProcessor('vxp-nr',VxpNRProc);`;
     if (nnReady(nn)) { try { return VXP.nn.denoise(x, sr, strength, nn); } catch (e) { console.warn('[Voxalike+OrdaxEd] нейросеть', e); } }
     return denoiseTrack(x, sr, strength);
   }
-  function renderModel(m) {
-    const p = m.params, key = segSig({ segs: ensureSegs(m) }) + JSON.stringify(p) + (p.denoise ? JSON.stringify((settings.nrProf || {}).p ? settings.nrProf.p[3] : 0) + (nnReady(p.nn) ? 'N' : '') : '') + m.outLen + '|' + m.base.length;
-    if (m._rk === key && m._r) return m._r;
+  /** Цепочка до громкости: чистка → коррекция → динамика → творческие эффекты → пространство. Кэшируется отдельно, чтобы выравнивание могло мерить уже обработанный звук. */
+  function renderPre(m) {
+    const p = m.params;
+    const { gain: _g, level: _l, lim: _lim, ...pp } = p;
+    const key = segSig({ segs: ensureSegs(m) }) + JSON.stringify(pp) + (p.denoise ? JSON.stringify((settings.nrProf || {}).p ? settings.nrProf.p[3] : 0) + (nnReady(p.nn) ? 'N' : '') : '') + m.outLen + '|' + m.base.length;
+    if (m._pk === key && m._pre) return m._pre;
     let x = assemble(m, 0, m.outLen);
+    /* 1. чистка */
+    if (p.lowcut) x = highpass(x, m.sr);
     if (p.room && p.room.on && VXP.roomfx) { try { x = VXP.roomfx.process(x, m.sr, p.room); } catch (e) { console.warn('[Voxalike+OrdaxEd] дереверб', e); } }
     if (p.denoise) x = denoiseAny(x, m.sr, p.denoise / 100, p.nn);
     if (p.pitch) x = pitchShift(x, m.sr, p.pitch);
-    if (p.lowcut) x = highpass(x, m.sr);
-    if (p.vox && p.vox.on && VXP.voxfx) { try { x = VXP.voxfx.process(x, m.sr, p.vox); } catch (e) { console.warn('[Voxalike+OrdaxEd] эффектор', e); } }
+    /* 2. коррекция и динамика */
     const trc = {};
     const pro = !p.proOff;   // общий выключатель эквалайзера и динамики
     if (pro && p.eq && p.eq.some((b) => b.on)) x = applyEq(x, m.sr, p.eq);
     if (pro && p.deess && p.deess.on) { const r = deEss(x, m.sr, p.deess); x = r.y; trc.deess = r.gr; }
     if (pro && p.comp && p.comp.on) { const r = compress(x, m.sr, p.comp); x = r.y; trc.comp = r.gr; }
+    /* 3. творческие эффекты и пространство */
+    if (p.vox && p.vox.on && VXP.voxfx) { try { x = VXP.voxfx.process(x, m.sr, p.vox); } catch (e) { console.warn('[Voxalike+OrdaxEd] эффектор', e); } }
     if (p.underwater) x = underwater(x, m.sr);
     if (p.echo) x = echo(x, m.sr);
     if (p.space && p.space.mix) x = space(x, m.sr, p.space);
-    if (p.gain || p.level) { const g = dbToLin((p.gain || 0) + (p.level || 0)); for (let i = 0; i < x.length; i++) x[i] *= g; }
-    if (pro && p.lim && p.lim.on) { const r = limiter(x, m.sr, p.lim); x = r.y; trc.lim = r.gr; }
+    m._pk = key; m._pre = x; m._trPre = trc;
+    return x;
+  }
+  function renderModel(m) {
+    const p = m.params, pre = renderPre(m);
+    const key = m._pk + '|' + (p.gain || 0) + '|' + (p.level || 0) + '|' + JSON.stringify(p.lim || null) + '|' + (p.proOff ? 1 : 0);
+    if (m._rk === key && m._r) return m._r;
+    let x = pre;
+    /* 4. громкость, лимитер, страховка */
+    if (p.gain || p.level) { const g = dbToLin((p.gain || 0) + (p.level || 0)); x = new Float32Array(x); for (let i = 0; i < x.length; i++) x[i] *= g; }
+    const trc = Object.assign({}, m._trPre);
+    if (!p.proOff && p.lim && p.lim.on) { const r = limiter(x, m.sr, p.lim); x = r.y; trc.lim = r.gr; }
     const pk = peakOf(x);
-    if (pk > 0.98) { const k = 0.98 / pk; for (let i = 0; i < x.length; i++) x[i] *= k; }
+    if (pk > 0.98) { const k = 0.98 / pk; if (x === pre) x = new Float32Array(x); for (let i = 0; i < x.length; i++) x[i] *= k; }
     m._rk = key; m._r = x; m._tr = trc;
     return x;
   }
@@ -648,4 +664,4 @@ registerProcessor('vxp-nr',VxpNRProc);`;
     const wide = assemble(m, lo, Math.max(1, Math.round((hi - lo) * m.sr)), false);
     return autoAlign(ref.samples, ref.sr, wide, m.sr, lo);
   }
-  VXP.dsp = { applyEq, compress, deEss, limiter, avgSpectrum, spectrumAt, biquadCoefs, biquadDb, denoiseTrack, VxpNRCore, pitchShift, timeStretch, highpass, lowpass, underwater, echo, space, renderModel, assemble, autoAlign, alignOffset, locate, initSegs, segsPristine, isDefaultModel };
+  VXP.dsp = { renderPre, applyEq, compress, deEss, limiter, avgSpectrum, spectrumAt, biquadCoefs, biquadDb, denoiseTrack, VxpNRCore, pitchShift, timeStretch, highpass, lowpass, underwater, echo, space, renderModel, assemble, autoAlign, alignOffset, locate, initSegs, segsPristine, isDefaultModel };
