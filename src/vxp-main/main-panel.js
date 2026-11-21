@@ -69,7 +69,7 @@
   /** Логотип ROSE × ORDAX (картинка встроена в brand-logo.js). */
   const brandLogo = (cls) => h('img', { class: 'vxp-rolo' + (cls ? ' ' + cls : ''), src: BRAND_LOGO, alt: 'ROSE × ORDAX', draggable: 'false' });
   function brandBar(small) {
-    return h('div', { class: 'vxp-brand' + (small ? ' sm' : '') }, h('span', { class: 'vxp-logo' }), h('b', null, 'ROSE'), h('span', { class: 'vxp-brose' }, '❀'), h('i', null, 'ORDAX'), small ? null : h('span', { class: 'vxp-ver' }, 'v' + VERSION));
+    return h('div', { class: 'vxp-brand' + (small ? ' sm' : '') }, h('b', { class: 'vxp-bvox' }, 'VOXALIKE+'), h('b', null, 'ROSE'), h('span', { class: 'vxp-brose' }, '❀'), h('i', null, 'ORDAX'), h('span', { class: 'vxp-logo' }), small ? null : h('span', { class: 'vxp-ver' }, 'v' + VERSION));
   }
   function buildPanel(deck) {
     const editor = new TrackEditor({

@@ -1443,7 +1443,10 @@ canvas.vxp-eqcv {
 .vxp-qbig:disabled{opacity:.6;cursor:default}
 .vxp-qhead .vxp-check{justify-self:start}
 
-.vxp-brand .vxp-brose{font-size:1.2em;line-height:1;margin:0 1px;color:#e0405a;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif}
+.vxp-brand .vxp-brose{font-size:1.2em;line-height:1;margin:0 1px;color:#ff3b4e;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif}
 
 /* ники в чате комнаты — цвет оформления (и на странице, и в студии) */
 .in-game-room-chat .room-chat-message strong,.in-game-room-chat .room-chat-message .supporter-name,.vxp-chatslot .room-chat-message .supporter-name{color:var(--va2)!important}
+
+.vxp-brand{flex-wrap:wrap;row-gap:2px}
+.vxp-brand .vxp-bvox{font-size:11px;opacity:.75}
