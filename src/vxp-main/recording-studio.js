@@ -208,7 +208,7 @@
       this.close();
       openStudio(idx, { popout });
     }
-    /** Родной чат комнаты Voxalike (aside.room-chat-panel внутри .in-game-room-chat) переносим в студию целиком (React-узел не пересоздаём), при закрытии возвращаем на место. */
+    /** Родной чат комнаты Voxalike (aside.room-chat-panel внутри .in-game-room-chat) не переносим, а накладываем на рамку студии (иначе React не получает события ввода). */
     dockChat(tries = 0) {
       try {
         if (this.closing || this.chatNode) return;
@@ -219,19 +219,40 @@
           if (tries < 8) this.chatTimer = setTimeout(() => this.dockChat(tries + 1), 150);
           return;
         }
-        if (this.root.contains(chat)) return;
-        const snap = this.chatSnap(chat);
-        this.chatHome = document.createComment('vxp-room-chat');
-        chat.replaceWith(this.chatHome);
+        if (this.chatNode === chat) return;
+        // чат НЕ переносим: React слушает события на корне #root, а перенесённое поле ввода выпадает из него (текст не вводится). Оставляем узел на месте и накладываем на рамку студии.
         this.chatNode = chat;
-        this.chatSlot.append(chat);
-        this.chatSnapDock = snap;
+        chat.classList.add('vxp-floatchat');
+        this.chatHost = chat.closest('.in-game-room-chat');
+        if (this.chatHost) this.chatHost.classList.add('vxp-chat-over');
         if (!chat.classList.contains('open')) { const lb = chat.querySelector('.room-chat-label'); if (lb) lb.click(); }
         this.chatDock.classList.add('has');
         this.chatSeen = chat.querySelectorAll('.room-chat-message').length;
         this.chatObs = new MutationObserver(() => this.chatUnread());
         this.chatObs.observe(chat, { childList: true, subtree: true });
+        clearInterval(this.chatPos); this.chatPos = setInterval(() => this.syncChat(), 250); this.syncChat();
       } catch (e) { console.warn('[Voxalike+OrdaxEd] chat dock', e); }
+    }
+    /** Ставит родной чат ровно в рамку студии (или прячет, пока рамка свёрнута); если сайт пересоздал узел чата, подхватывает новый. */
+    syncChat() {
+      const c = this.chatNode; if (!c || this.closing) return;
+      const cur = document.querySelector('.in-game-room-chat .room-chat-panel');
+      if (!c.isConnected || (cur && cur !== c)) { this.releaseChat(); this.dockChat(); return; }
+      const open = this.chatDock.classList.contains('open'), st = c.style;
+      if (!open) { st.setProperty('display', 'none', 'important'); return; }
+      if (!c.classList.contains('open')) { const lb = c.querySelector('.room-chat-label'); if (lb) lb.click(); }
+      const r = this.chatSlot.getBoundingClientRect();
+      st.setProperty('display', 'flex', 'important');
+      st.setProperty('left', r.left + 'px', 'important'); st.setProperty('top', r.top + 'px', 'important');
+      st.setProperty('width', r.width + 'px', 'important'); st.setProperty('height', r.height + 'px', 'important');
+    }
+    releaseChat() {
+      clearInterval(this.chatPos); this.chatPos = 0;
+      try { this.chatObs && this.chatObs.disconnect(); } catch {}
+      const c = this.chatNode;
+      if (c) { c.classList.remove('vxp-floatchat'); for (const k of ['display', 'left', 'top', 'width', 'height']) c.style.removeProperty(k); }
+      if (this.chatHost) this.chatHost.classList.remove('vxp-chat-over');
+      this.chatNode = null; this.chatHost = null; this.chatObs = null;
     }
     /** Перенос узла чата сбрасывает прокрутку списка в начало — запоминаем (внизу ли были) и возвращаем. */
     chatSnap(node) {
@@ -255,18 +276,12 @@
       const on = open == null ? !this.chatDock.classList.contains('open') : open;
       this.chatDock.classList.toggle('open', on);
       settings.studioChat = on; saveSettings();
-      this.chatUnread();
+      this.chatUnread(); this.syncChat();
       if (on && this.chatNode) this.chatRestore(this.chatNode, { bottom: true, top: 0 });
     }
     undockChat() {
       clearTimeout(this.chatTimer);
-      try { this.chatObs && this.chatObs.disconnect(); } catch {}
-      try {
-        const node = this.chatNode, snap = node ? this.chatSnap(node) : null;
-        if (node && this.chatHome && this.chatHome.parentNode) { this.chatHome.replaceWith(node); this.chatRestore(node, snap && this.chatDock.classList.contains('open') ? snap : { bottom: true, top: 0 }); }
-        else if (node) node.remove();
-      } catch {}
-      this.chatNode = null; this.chatHome = null; this.chatObs = null;
+      this.releaseChat();
     }
     close() {
       if (this.closing) return; this.closing = true;
