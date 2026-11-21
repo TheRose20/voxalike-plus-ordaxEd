@@ -644,7 +644,7 @@ registerProcessor('vxp-nr',VxpNRProc);`;
   }
   function renderModel(m) {
     const p = m.params, pre = renderPre(m);
-    const key = m._pk + '|' + (p.gain || 0) + '|' + (p.level || 0) + '|' + JSON.stringify(p.lim || null) + '|' + (p.proOff ? 1 : 0);
+    const key = m._pk + '|' + (p.gain || 0) + '|' + (p.level || 0) + '|' + JSON.stringify(p.lim || null) + '|' + (p.proOff ? 1 : 0) + '|' + (settings.clipGuard === false ? 0 : 1);
     if (m._rk === key && m._r) return m._r;
     let x = pre;
     /* 4. громкость, лимитер, страховка */
@@ -652,7 +652,7 @@ registerProcessor('vxp-nr',VxpNRProc);`;
     const trc = Object.assign({}, m._trPre);
     if (!p.proOff && p.lim && p.lim.on) { const r = limiter(x, m.sr, p.lim); x = r.y; trc.lim = r.gr; }
     const pk = peakOf(x);
-    if (pk > 0.98) { const k = 0.98 / pk; if (x === pre) x = new Float32Array(x); for (let i = 0; i < x.length; i++) x[i] *= k; }
+    if (settings.clipGuard !== false && pk > 0.98) { const k = 0.98 / pk; if (x === pre) x = new Float32Array(x); for (let i = 0; i < x.length; i++) x[i] *= k; }
     m._rk = key; m._r = x; m._tr = trc;
     return x;
   }
