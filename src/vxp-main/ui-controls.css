@@ -1450,3 +1450,6 @@ canvas.vxp-eqcv {
 
 .vxp-brand{flex-wrap:wrap;row-gap:2px}
 .vxp-brand .vxp-bvox{font-size:11px;opacity:.75}
+
+/* 1.46.7: ники во всех видах сообщений (в т.ч. у обычных, не supporter) и поверх градиентной заливки */
+.in-game-room-chat .room-chat-message :is(strong,b,[class*="name"],[class*="author"],[class*="nick"],[class*="sender"]),.vxp-chatslot .room-chat-message :is(strong,b,[class*="name"],[class*="author"],[class*="nick"],[class*="sender"]){color:var(--va2)!important;-webkit-text-fill-color:var(--va2)!important;background:none!important;text-shadow:none!important}
