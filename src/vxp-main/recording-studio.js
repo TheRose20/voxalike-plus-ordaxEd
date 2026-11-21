@@ -220,16 +220,29 @@
           return;
         }
         if (this.root.contains(chat)) return;
+        const snap = this.chatSnap(chat);
         this.chatHome = document.createComment('vxp-room-chat');
         chat.replaceWith(this.chatHome);
         this.chatNode = chat;
         this.chatSlot.append(chat);
+        this.chatSnapDock = snap;
         if (!chat.classList.contains('open')) { const lb = chat.querySelector('.room-chat-label'); if (lb) lb.click(); }
         this.chatDock.classList.add('has');
         this.chatSeen = chat.querySelectorAll('.room-chat-message').length;
         this.chatObs = new MutationObserver(() => this.chatUnread());
         this.chatObs.observe(chat, { childList: true, subtree: true });
       } catch (e) { console.warn('[Voxalike+OrdaxEd] chat dock', e); }
+    }
+    /** Перенос узла чата сбрасывает прокрутку списка в начало — запоминаем (внизу ли были) и возвращаем. */
+    chatSnap(node) {
+      const m = node && node.querySelector('.room-chat-messages');
+      if (!m || !m.clientHeight) return { bottom: true, top: 0 };
+      return { bottom: m.scrollHeight - m.scrollTop - m.clientHeight < 48, top: m.scrollTop };
+    }
+    chatRestore(node, s) {
+      const go = () => { const m = node && node.querySelector('.room-chat-messages'); if (m && m.clientHeight) m.scrollTop = s.bottom ? m.scrollHeight : s.top; };
+      requestAnimationFrame(() => { go(); requestAnimationFrame(go); });
+      setTimeout(go, 150); setTimeout(go, 500);
     }
     chatUnread() {
       const n = this.chatNode ? this.chatNode.querySelectorAll('.room-chat-message').length : 0;
@@ -243,14 +256,15 @@
       this.chatDock.classList.toggle('open', on);
       settings.studioChat = on; saveSettings();
       this.chatUnread();
-      if (on) { const m = this.chatNode && this.chatNode.querySelector('.room-chat-messages'); if (m) m.scrollTop = m.scrollHeight; }
+      if (on && this.chatNode) this.chatRestore(this.chatNode, { bottom: true, top: 0 });
     }
     undockChat() {
       clearTimeout(this.chatTimer);
       try { this.chatObs && this.chatObs.disconnect(); } catch {}
       try {
-        if (this.chatNode && this.chatHome && this.chatHome.parentNode) this.chatHome.replaceWith(this.chatNode);
-        else if (this.chatNode) this.chatNode.remove();
+        const node = this.chatNode, snap = node ? this.chatSnap(node) : null;
+        if (node && this.chatHome && this.chatHome.parentNode) { this.chatHome.replaceWith(node); this.chatRestore(node, snap && this.chatDock.classList.contains('open') ? snap : { bottom: true, top: 0 }); }
+        else if (node) node.remove();
       } catch {}
       this.chatNode = null; this.chatHome = null; this.chatObs = null;
     }
