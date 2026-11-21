@@ -194,13 +194,15 @@
     const typeBtns = [['room', tr('Комната', 'Room')], ['hall', tr('Зал', 'Hall')], ['echo', tr('Эхо', 'Echo')]].map(([t, l]) =>
       h('button', { class: 'vxp-btn small', type: 'button', 'data-t': t, title: { room: tr('Небольшое помещение — голос «живее»', 'A small room — a livelier voice'), hall: tr('Большой зал с длинным хвостом', 'A big hall with a long tail'), echo: tr('Повторы с затухающим тоном', 'Repeats that fade and darken') }[t], onclick: () => { spaceSet({ type: t }, true); if (!settings.fx.space.mix) spaceSet({ mix: 25 }, true); syncWidgets(); } }, l));
     const reverbOn = checkbox({ label: '', get: () => settings.fx.space.mix > 0, set: (v) => { if (v) spaceSet({ mix: settings.spaceLast || 30 }, true); else { if (settings.fx.space.mix > 0) settings.spaceLast = settings.fx.space.mix; spaceSet({ mix: 0 }, true); } syncWidgets(); }, title: tr('Выключить/включить с прежним смешиванием', 'Turn off/on with the previous mix') });
+    const preKnob = rotKnob({ label: 'Pre-delay', min: 0, max: 120, step: 1, def: 15, get: () => (settings.fx.space.pre == null ? (settings.fx.space.type === 'hall' ? 28 : 12) : settings.fx.space.pre), set: (v, d) => spaceSet({ pre: v }, d), fmt: (v) => v + ' ' + tr('мс', 'ms'), title: tr('Pre-delay: пауза между голосом и началом реверберации. Больше — голос разборчивее и «чище» перед хвостом. Для «Эха» не используется', 'Pre-delay: gap between the voice and the start of the reverb. More — clearer voice before the tail. Not used by Echo') });
     const spaceBox = h('div', { style: 'display:grid;gap:8px' },
       h('div', { class: 'vxp-pnh' }, svgIcon('echo'), h('b', null, tr('Реверберация', 'Reverb')), reverbOn),
       h('div', { class: 'vxp-row' }, ...typeBtns),
-      h('div', { class: 'vxp-knobrow vxp-k2' },
+      h('div', { class: 'vxp-knobrow vxp-k3' },
       rotKnob({ label: tr('Размер', 'Size'), min: 0, max: 100, step: 1, def: 50, get: () => settings.fx.space.size, set: (v, d) => spaceSet({ size: v }, d), fmt: (v) => v + '%', title: tr('Размер помещения / время между повторами', 'Room size / time between repeats') }),
-      rotKnob({ label: tr('Смешивание', 'Mix'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.space.mix, set: (v, d) => { spaceSet({ mix: v }, d); if (d) syncWidgets(); }, fmt: (v) => (v ? v + '%' : tr('выкл', 'off')), title: tr('Сколько «пространства» добавить. Двойной клик — выключить', 'How much space to add. Double-click — off') })));
-    spaceBox._sync = () => { const sp = settings.fx.space; typeBtns.forEach((b) => b.classList.toggle('primary', b.dataset.t === sp.type && !!sp.mix)); };
+      rotKnob({ label: tr('Смешивание', 'Mix'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.space.mix, set: (v, d) => { spaceSet({ mix: v }, d); if (d) syncWidgets(); }, fmt: (v) => (v ? v + '%' : tr('выкл', 'off')), title: tr('Сколько «пространства» добавить. Двойной клик — выключить', 'How much space to add. Double-click — off') }),
+      preKnob));
+    spaceBox._sync = () => { preKnob.classList.toggle('na', settings.fx.space.type === 'echo'); const sp = settings.fx.space; typeBtns.forEach((b) => b.classList.toggle('primary', b.dataset.t === sp.type && !!sp.mix)); };
     spaceBox._sync(); widgets.add(spaceBox);
     /* блоки модулей раскладываются по группам: voice | noise | space | pro (по умолчанию — voice) */
     const mkExtra = (group) => {

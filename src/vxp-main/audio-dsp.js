@@ -174,7 +174,7 @@
   }
 
   /** Пространство: «комната» и «зал» (ревербератор на гребенчатых и all-pass фильтрах) или эхо с затемнением повторов.
-   *  o = { type: 'room'|'hall'|'echo', mix: 0..100, size: 0..100 }. Хвост обрезается по длине дорожки. */
+   *  o = { type: 'room'|'hall'|'echo', mix: 0..100, size: 0..100, pre?: мс (0..200; по умолчанию 12 для комнаты и 28 для зала) }. Хвост обрезается по длине дорожки. */
   function space(x, sr, o) {
     const n = x.length, m = clamp((o.mix || 0) / 100, 0, 1), sz = clamp((o.size == null ? 50 : o.size) / 100, 0, 1);
     if (!m || !n) return x;
@@ -192,7 +192,7 @@
     const hall = o.type === 'hall';
     const sc = (sr / 44100) * (hall ? 1.0 + 0.9 * sz : 0.45 + 0.55 * sz);
     const fb = hall ? 0.84 + 0.09 * sz : 0.72 + 0.12 * sz, damp = hall ? 0.22 : 0.38;
-    const preD = Math.round((hall ? 0.028 : 0.012) * sr);
+    const preD = Math.round((o.pre == null ? (hall ? 28 : 12) : clamp(o.pre, 0, 200)) / 1000 * sr);   // pre-delay: пауза до начала реверберации
     const combs = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617].map((L) => ({ b: new Float32Array(Math.max(8, Math.round(L * sc))), i: 0, f: 0 }));
     const aps = [556, 441, 341, 225].map((L) => ({ b: new Float32Array(Math.max(8, Math.round(L * sc))), i: 0 }));
     let hpx = 0, hpy = 0;

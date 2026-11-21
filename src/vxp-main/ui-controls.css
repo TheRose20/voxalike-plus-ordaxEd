@@ -1431,3 +1431,6 @@ canvas.vxp-eqcv {
 .vxp-nntile.on,.vxp-row .vxp-btn[data-t].primary{background:color-mix(in srgb,var(--va) 22%,var(--vcard));border-color:var(--va);color:var(--vt)}
 .vxp-fxtab{background:color-mix(in srgb,var(--va) 16%,var(--vcard));color:var(--va);border:1px solid var(--va);border-right:0}
 .vxp-fxtab:hover{background:color-mix(in srgb,var(--va) 28%,var(--vcard))}
+
+.vxp-k3{grid-template-columns:repeat(3,1fr)}
+.vxp-knob.na{opacity:.4}
