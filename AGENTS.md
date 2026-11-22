@@ -32,6 +32,7 @@ src/
     brand-logo.js             ROSE × ORDAX logo as a data URI (source: src/vxp-brand-logo.png)
     audio-dsp.js              DSP, track rendering, EQ, dynamics, classic denoise
     smart-align.js            smart «Авто»: split on pauses, global offset, per-phrase alignment
+    choir.js                  «Хор» (толпа): doubles with own delay/pitch/timbre/drift, controlled by Spread
     air-distance.js           «Воздух» (high shelf + exciter) and «Расстояние» (HF/bass loss, early reflections, room) DSP
     game-audio.js             Game hooks, microphone, Web Audio, capture, player
     track-editor.js           Segment model and canvas track editor

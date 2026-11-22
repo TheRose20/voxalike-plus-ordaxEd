@@ -254,6 +254,14 @@
       h('div', { class: 'vxp-knobrow vxp-k2' },
         rotKnob({ label: tr('Расстояние', 'Distance'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.dist || 0, set: dxSet('dist'), fmt: dxFmt, title: tr('Отдаляет голос: меньше верхов и «близкого» баса, прямой звук тише, добавляются лёгкие ранние отражения (без хвоста реверберации). Двойной клик — сброс', 'Pushes the voice away: less highs and proximity bass, quieter direct sound, light early reflections (no reverb tail). Double-click resets') }),
         rotKnob({ label: tr('Воздух', 'Air'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.air || 0, set: dxSet('air'), fmt: dxFmt, title: tr('Добавляет верхам «воздух» и присутствие: подъём верхов и тонкие гармоники выше 6 кГц (как Fresh Air). Двойной клик — сброс', 'Adds air and presence: a high-frequency lift plus subtle harmonics above 6 kHz (like Fresh Air). Double-click resets') })));
+    const chSet = (patch, d) => { settings.fx.choir = Object.assign({ on: false, n: 4, spread: 50, mix: 60 }, settings.fx.choir, patch); if (d) { saveSettings(); commit(); } };
+    const chGet = (k, d) => (settings.fx.choir && settings.fx.choir[k] != null ? settings.fx.choir[k] : d);
+    const choirOn = checkbox({ label: tr('Хор включён', 'Choir on'), get: () => !!chGet('on', false), set: (v) => chSet({ on: v }, true), title: tr('Включает эффект толпы: двойники голоса со своей задержкой, питчем и тембром', 'Turns on the crowd effect: voice doubles with their own delay, pitch and timbre') });
+    const choirBox = h('div', { style: 'display:grid;gap:8px' }, choirOn,
+      h('div', { class: 'vxp-knobrow vxp-k3' },
+        rotKnob({ label: tr('Голоса', 'Voices'), min: 1, max: 8, step: 1, def: 4, get: () => chGet('n', 4), set: (v, d) => chSet({ n: v }, d), fmt: (v) => String(v), title: tr('Сколько двойников добавить (1–8)', 'How many doubles to add (1–8)') }),
+        rotKnob({ label: tr('Разность', 'Spread'), min: 0, max: 100, step: 1, def: 50, get: () => chGet('spread', 50), set: (v, d) => chSet({ spread: v }, d), fmt: (v) => v + '%', title: tr('Насколько двойники отличаются от голоса: задержка, питч, тембр, «плавание». 0 — почти копии, 100 — толпа', 'How much the doubles differ from the voice: delay, pitch, timbre, drift. 0 — near copies, 100 — a crowd') }),
+        rotKnob({ label: tr('Громкость', 'Level'), min: 0, max: 100, step: 1, def: 60, get: () => chGet('mix', 60), set: (v, d) => chSet({ mix: v }, d), fmt: (v) => v + '%', title: tr('Громкость хора относительно голоса', 'Choir level relative to the voice') })));
     /* отдельные блоки: каждый сворачивается сам по себе */
     return {
       main: h('div', { class: 'vxp-fxwrap', style: 'display:grid;gap:8px' }, h('div', { class: 'vxp-fxpair' }, h('div', { class: 'vxp-pn' }, voiceBox), h('div', { class: 'vxp-pn' }, noiseBox)), foot),
@@ -261,6 +269,7 @@
       pro: proBox,
       space: spaceWrap,
       distair: distAirBox,
+      choir: choirBox,
     };
   }
   const fxExtraHosts = new Set();

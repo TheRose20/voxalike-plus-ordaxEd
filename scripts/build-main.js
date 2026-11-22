@@ -19,6 +19,7 @@ const files = [
   'audio-dsp.js',
   'smart-align.js',
   'air-distance.js',
+  'choir.js',
   'game-audio.js',
   'track-editor.js',
   'ui-controls.js',
