@@ -536,7 +536,7 @@ registerProcessor('vxp-nr',VxpNRProc);`;
   //           outLen (сэмплов в окне для игры),
   //           params:{offset, pitch, gain, lowcut, speed, underwater, echo},
   //           segs:[{id, a, b, pos}] — куски base[a..b), стоящие на таймлайне с позиции pos (сек) }
-  const FX_KEYS = ['pitch', 'gain', 'lowcut', 'speed', 'underwater', 'echo', 'space', 'denoise', 'eq', 'comp', 'deess', 'lim', 'vox', 'nn', 'room', 'proOff', 'air', 'dist', 'dxOff'];
+  const FX_KEYS = ['pitch', 'gain', 'lowcut', 'speed', 'underwater', 'echo', 'space', 'denoise', 'eq', 'comp', 'deess', 'lim', 'vox', 'nn', 'room', 'proOff', 'air', 'dist', 'dxOff', 'choir'];
   const defaultParams = () => ({ offset: 0, ...cloneJ(settings.fx) });
   const isDefaultParams = (p) => !p.offset && !p.pitch && !p.gain && !p.level && !p.lowcut && (p.speed || 1) === 1 && !p.underwater && !p.echo && !(p.space && p.space.mix) && !p.denoise && !(p.vox && p.vox.on) && !(p.room && p.room.on) && !chainOn(p);
   let segSeq = 1;
@@ -637,6 +637,7 @@ registerProcessor('vxp-nr',VxpNRProc);`;
     if (p.air && !p.dxOff) x = vxAir(x, m.sr, p.air);   // «воздух»: после динамики, до творческих эффектов
     /* 3. творческие эффекты и пространство */
     if (p.vox && p.vox.on && VXP.voxfx) { try { x = VXP.voxfx.process(x, m.sr, p.vox); } catch (e) { console.warn('[Voxalike+OrdaxEd] эффектор', e); } }
+    if (p.choir && p.choir.on) x = vxChoir(x, m.sr, p.choir);
     if (p.underwater) x = underwater(x, m.sr);
     if (p.echo) x = echo(x, m.sr);
     if (p.dist && !p.dxOff) x = vxDistance(x, m.sr, p.dist);
