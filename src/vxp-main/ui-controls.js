@@ -250,7 +250,7 @@
     const dxFmt = (v) => (v ? v + '%' : tr('выкл', 'off'));
     const distAirBox = h('div', { style: 'display:grid;gap:8px' },
       h('div', { class: 'vxp-knobrow vxp-k2' },
-        rotKnob({ label: tr('Расстояние', 'Distance'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.dist || 0, set: dxSet('dist'), fmt: dxFmt, title: tr('Отдаляет голос: меньше верхов и «близкого» баса, прямой звук тише, добавляются ранние отражения и ближняя комната. Двойной клик — сброс', 'Pushes the voice away: less highs and proximity bass, quieter direct sound, early reflections and a nearby room. Double-click resets') }),
+        rotKnob({ label: tr('Расстояние', 'Distance'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.dist || 0, set: dxSet('dist'), fmt: dxFmt, title: tr('Отдаляет голос: меньше верхов и «близкого» баса, прямой звук тише, добавляются лёгкие ранние отражения (без хвоста реверберации). Двойной клик — сброс', 'Pushes the voice away: less highs and proximity bass, quieter direct sound, light early reflections (no reverb tail). Double-click resets') }),
         rotKnob({ label: tr('Воздух', 'Air'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.air || 0, set: dxSet('air'), fmt: dxFmt, title: tr('Добавляет верхам «воздух» и присутствие: подъём верхов и тонкие гармоники выше 6 кГц (как Fresh Air). Двойной клик — сброс', 'Adds air and presence: a high-frequency lift plus subtle harmonics above 6 kHz (like Fresh Air). Double-click resets') })));
     /* отдельные блоки: каждый сворачивается сам по себе */
     return {
