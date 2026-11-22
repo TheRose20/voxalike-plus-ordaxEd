@@ -1,7 +1,7 @@
 // Voxalike+OrdaxEd — сводка по ролям на экране выбора ролей.
 // Показывает игроков с захваченными ролями и суммой реплик: «hessus 2/48».
 // Источник: roleClaims + players из состояния комнаты; реплики — из локального
-// project.json через общий модуль vxp-lobby-shared.js. Встраивается в .role-selection-stage.
+// project.json через общий модуль vxp-lobby-shared.js. Отдельная колонка рядом с экраном ролей.
 
 (() => {
   'use strict';
@@ -87,8 +87,8 @@
       return h('li', { class: 'vxp-roles-row', 'data-player-id': entry.playerId },
         h('strong', { class: 'vxp-roles-name', title: entry.name }, entry.name || '—'),
         h('span', { class: 'vxp-roles-count', title: tr('Роли / реплики', 'Roles / lines') },
-          entry.roles.length + '/' + (known ? entry.lines : '—')),
-        h('span', { class: 'vxp-roles-roles', title: entry.roles.join(', ') }, entry.roles.join(', ')),
+          entry.roles.length + '/' + (!entry.roles.length ? 0 : known ? entry.lines : '—')),
+        h('span', { class: 'vxp-roles-roles', title: entry.roles.join(', ') }, entry.roles.length ? entry.roles.join(', ') : tr('Роли пока не выбраны', 'No roles selected yet')),
       );
     }
 
@@ -105,17 +105,17 @@
     function stage() {
       return document.querySelector('.role-selection-stage');
     }
-    // Панель вставляется в .role-selection-layout, чтобы не ломать сетку stage
-    // (stage — grid с фиксированными строками; лишний прямой ребёнок создал бы новую строку).
+    // Только наша панель — сосед stage; нативные React-узлы не перемещаем.
     function mount(node) {
       const host = stage();
-      if (!host) return;
-      const layout = host.querySelector('.role-selection-layout');
-      (layout || host).append(node);
+      const round = host && host.closest('.round-slot');
+      if (!round) return;
+      round.insertBefore(node, host);
     }
 
     function render() {
       renderQueued = false;
+      const token = ++loadToken;
       for (const old of qsa('.vxp-roles-panel')) old.remove();
       const room = currentRoom || (window.__VXP__ && window.__VXP__.room && window.__VXP__.room.state);
       if (!stage() || !room || room.status !== 'lobby') return;
@@ -125,23 +125,19 @@
       installAvatars(urls);
       if (shared()) {
         shared().loadPortraits(room.lobbyPack, null).then((portraits) => {
-          if (!portraits) return;
+          if (token !== loadToken || !stage() || !portraits) return;
           installAvatars(portraitUrlMap(room.lobbyPack, portraits));
         });
       }
 
-      const claims = Array.isArray(room.roleClaims) ? room.roleClaims : [];
-      if (!claims.length) return;
-
-      const immediate = buildPlayerSummary(room, null).filter((entry) => entry.roles.length);
+      const immediate = buildPlayerSummary(room, null);
       if (!immediate.length) return;
       mount(panel(immediate, false));
 
-      const token = ++loadToken;
       if (!shared()) return;
       shared().loadLineCounts(room.lobbyPack, null).then((lineCounts) => {
         if (token !== loadToken || !lineCounts) return;
-        const filled = buildPlayerSummary(room, lineCounts).filter((entry) => entry.roles.length);
+        const filled = buildPlayerSummary(room, lineCounts);
         for (const old of qsa('.vxp-roles-panel')) old.replaceWith(panel(filled, true));
       });
     }
