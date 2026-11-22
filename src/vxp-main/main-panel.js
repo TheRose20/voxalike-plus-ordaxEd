@@ -125,7 +125,7 @@
       if (force || refObj !== panel.refRef || pa !== panel.takeRef) {
         const isNew = pa && pa !== panel.takeRef && !takeModels.has(pa);
         panel.refRef = refObj; panel.takeRef = pa;
-        if (player.playing) player.stop();
+        if (player.playing && !(studio && !studio.closing)) player.stop();   // плеер общий: пока открыта студия, обновление панели (чужая реплика) его не трогает
         if (isNew) { const m = nativeModel(pa); if (!isDefaultModel(m)) applyNative(t); }
         const m = pa ? nativeModel(pa) : null;
         panel.editor.set(refObj ? { samples: refObj.samples, sr: refObj.sampleRate } : null, m);
