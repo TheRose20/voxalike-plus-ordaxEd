@@ -18,6 +18,7 @@ const files = [
   'brand-logo.js',
   'audio-dsp.js',
   'smart-align.js',
+  'air-distance.js',
   'game-audio.js',
   'track-editor.js',
   'ui-controls.js',
