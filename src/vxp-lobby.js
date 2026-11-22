@@ -238,11 +238,13 @@
 
     function installPackPicker() {
       const select = document.querySelector('#joined-room-pack-select');
-      if (!select || select._vxpPicker) return;
-      select._vxpPicker = true;
-      select.classList.add('_vxpPicker');
+      if (!select) return;
       const row = select.closest('.room-pack-select-row') || select.parentElement;
       if (!row) return;
+      // кнопка могла пропасть, если сайт перерисовал строку, а сам select остался тем же узлом: проверяем наличие кнопки, а не флаг на select
+      if (row.querySelector(':scope > .vxp-pack-picker-button')) return;
+      select._vxpPicker = true;
+      select.classList.add('_vxpPicker');
       const button = h('button', { class: 'vxp-pack-picker-button', type: 'button', onclick: () => openPackPicker(select) }, tr('Выбрать мод…', 'Choose a mod…'));
       row.append(button);
     }
