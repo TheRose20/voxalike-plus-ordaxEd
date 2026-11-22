@@ -11,6 +11,83 @@
     let currentRoom = window.__VXP__ && window.__VXP__.room && window.__VXP__.room.state;
     let renderQueued = false;
 
+    // Не меняем disabled: им управляет React. Повторные клики перехватываем
+    // до делегированного обработчика сайта, включая активацию с клавиатуры.
+    let readyAttempt = null;
+    const readyButtons = () => qsa('.lobby-action-dock .ready-toggle-button');
+    function finishReadyAttempt(attempt) {
+      if (readyAttempt !== attempt) return;
+      clearTimeout(attempt.timer);
+      readyAttempt = null;
+      syncReadyButtons();
+    }
+    function armReadyTimeout(attempt) {
+      clearTimeout(attempt.timer);
+      attempt.timer = setTimeout(() => {
+        if (readyAttempt !== attempt) return;
+        if (attempt.requests || readyButtons().some((button) => button.classList.contains('installing-button'))) {
+          armReadyTimeout(attempt);
+        } else {
+          // Страховка для раннего отказа сайта без запроса ready и без установки.
+          finishReadyAttempt(attempt);
+        }
+      }, 60000);
+    }
+    function syncReadyButtons() {
+      const buttons = readyButtons();
+      if (readyAttempt) {
+        const room = currentRoom;
+        const key = room && JSON.stringify([room.roomId, room.lobbyPack]);
+        if (!buttons.length || (room && (room.status !== 'lobby' || key !== readyAttempt.roomKey))) {
+          clearTimeout(readyAttempt.timer);
+          readyAttempt = null;
+        }
+      }
+      for (const button of buttons) {
+        const installing = button.classList.contains('installing-button');
+        if (readyAttempt && installing) readyAttempt.sawInstalling = true;
+        if (readyAttempt && !installing && readyAttempt.sawInstalling && !readyAttempt.requests) {
+          clearTimeout(readyAttempt.timer);
+          readyAttempt = null;
+        }
+        const preparing = !!readyAttempt && !installing;
+        button.classList.toggle('vxp-ready-preparing', preparing);
+        if (preparing) {
+          const label = tr('Подготовка мода…', 'Preparing mod…');
+          if (button.getAttribute('data-vxp-ready-label') !== label) button.setAttribute('data-vxp-ready-label', label);
+          if (button.getAttribute('aria-disabled') !== 'true') button.setAttribute('aria-disabled', 'true');
+          if (button.getAttribute('aria-busy') !== 'true') button.setAttribute('aria-busy', 'true');
+        } else if (button.hasAttribute('data-vxp-ready-label')) {
+          button.removeAttribute('data-vxp-ready-label');
+          button.removeAttribute('aria-disabled');
+          button.removeAttribute('aria-busy');
+        }
+        const label = button.querySelector('.install-progress-label');
+        const raw = label && !label.classList.contains('indeterminate') && label.style.getPropertyValue('--install-progress').trim();
+        const percent = raw && /^\d+(?:\.\d+)?%$/.test(raw) ? Math.max(0, Math.min(100, parseFloat(raw))) + '%' : '';
+        if (button.style.getPropertyValue('--vxp-ready-progress') !== percent) {
+          if (percent) button.style.setProperty('--vxp-ready-progress', percent);
+          else button.style.removeProperty('--vxp-ready-progress');
+        }
+        button.classList.toggle('vxp-ready-indeterminate', installing && !percent);
+      }
+    }
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest?.('.lobby-action-dock .ready-toggle-button');
+      if (!button) return;
+      if (readyAttempt) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      // Кнопка снятия готовности остаётся штатной.
+      if (button.disabled || button.classList.contains('ghost-button')) return;
+      const attempt = { requests: 0, sawInstalling: false, roomKey: currentRoom && JSON.stringify([currentRoom.roomId, currentRoom.lobbyPack]) };
+      readyAttempt = attempt;
+      armReadyTimeout(attempt);
+      queueMicrotask(syncReadyButtons);
+    }, true);
+
     const SETTINGS_KEY = 'vxp-lobby:settings:v1';
     function loadSettings() {
       try {
@@ -345,20 +422,36 @@
 
     const currentFetch = window.fetch;
     window.fetch = async function (input, init) {
-      const response = await currentFetch.apply(this, arguments);
       const url = typeof input === 'string' ? input : (input && input.url) || '';
-      if (response.ok && /\/api\/library-sync(?:[/?]|$)/.test(url)) response.clone().json().then(ingestLibrary).catch(() => {});
+      const attempt = readyAttempt;
+      const tracked = attempt && /\/api\/(?:workshop\/(?:lookup|subscribe|download)(?:[/?]|$)|rooms\/ready(?:[/?]|$))/.test(url);
+      if (tracked) { attempt.requests++; armReadyTimeout(attempt); }
+      let response;
+      try {
+        response = await currentFetch.apply(this, arguments);
+        if (tracked && (!response.ok || /\/api\/rooms\/ready(?:[/?]|$)/.test(url))) finishReadyAttempt(attempt);
+      } catch (err) {
+        if (tracked) finishReadyAttempt(attempt);
+        throw err;
+      } finally {
+        if (tracked) { attempt.requests--; setTimeout(syncReadyButtons, 0); }
+      }
+      if (response.ok && /\/api\/(?:workshop\/)?library-sync(?:[/?]|$)/.test(url)) {
+        response.clone().json().then((data) => { ingestLibrary(data); scheduleRender(); }).catch(() => {});
+      }
       return response;
     };
 
     onBus('room', (room) => {
       currentRoom = room;
+      syncReadyButtons();
       if (room && room.status === 'lobby') {
         setTimeout(restoreSettings, 100);
       }
       scheduleRender();
     });
     const observer = new MutationObserver((records) => {
+      syncReadyButtons();
       for (const record of records) {
         const ownTarget = record.target.nodeType === 1 && record.target.closest('.vxp-lobby-info');
         const externalNode = [...record.addedNodes, ...record.removedNodes].some((node) => {
@@ -367,7 +460,8 @@
         if (!ownTarget && externalNode) { scheduleRender(); return; }
       }
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    syncReadyButtons();
     scheduleRender();
   };
 
