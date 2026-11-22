@@ -32,20 +32,29 @@ function setup() {
     },
   };
   const room = { roomId: 'room', status: 'lobby', lobbyPack: { packId: 'one' } };
+  const window = { __VXP__: { settings: { lang: 'auto' } } };
+  const document = {
+    documentElement: { lang: 'en' },
+    addEventListener(type, listener) { assert.equal(type, 'click'); click = listener; },
+  };
   const context = vm.createContext({
-    qsa: () => [button], currentRoom: room, tr: (ru, en) => en,
+    window, document,
+    qsa: () => [button], currentRoom: room,
+    tr: (ru, en) => window.__VXP__.settings.lang === 'ru' ? ru : en,
     setTimeout: () => 1, clearTimeout() {}, queueMicrotask() {},
-    document: { addEventListener(type, listener) { assert.equal(type, 'click'); click = listener; } },
   });
   const source = fs.readFileSync(path.join(__dirname, '../src/vxp-lobby.js'), 'utf8');
   const start = source.indexOf('    let readyAttempt = null;');
   const end = source.indexOf('    const SETTINGS_KEY', start);
   assert.ok(start !== -1 && end > start);
-  vm.runInContext(source.slice(start, end) + '\nthis.controls = { syncReadyButtons, finish: () => finishReadyAttempt(readyAttempt) };', context);
+  const statusStart = source.indexOf('    let installStatusKey');
+  const statusEnd = source.indexOf('    // Установка и удаление', statusStart);
+  vm.runInContext(source.slice(start, end) + source.slice(statusStart, statusEnd) + '\nthis.controls = { syncReadyButtons, finish: () => finishReadyAttempt(readyAttempt), status: (value) => { installStatus = value; syncReadyButtons(); } };', context);
   return {
-    button, classes, attributes, styles, room,
+    button, classes, attributes, styles, room, window, document,
     sync: context.controls.syncReadyButtons,
     finish: context.controls.finish,
+    status: context.controls.status,
     progress(value, unknown = false) { progress = value; indeterminate = unknown; },
     click() {
       let blocked = false;
@@ -54,6 +63,50 @@ function setup() {
     },
   };
 }
+
+test('Ready labels follow the site in Auto and respect explicit mod language', () => {
+  const env = setup();
+  env.document.documentElement.lang = 'ru';
+  env.status(false);
+  assert.equal(env.attributes.get('data-vxp-install-status'), 'Мод не установлен');
+  env.status(true);
+  assert.equal(env.attributes.get('data-vxp-install-status'), 'Мод установлен');
+  env.document.documentElement.lang = 'en';
+  env.sync();
+  assert.equal(env.attributes.get('data-vxp-install-status'), 'Mod installed');
+  env.window.__VXP__.settings.lang = 'ru';
+  env.sync();
+  assert.equal(env.attributes.get('data-vxp-install-status'), 'Мод установлен');
+  env.window.__VXP__.settings.lang = 'en';
+  env.document.documentElement.lang = 'ru';
+  env.sync();
+  assert.equal(env.attributes.get('data-vxp-install-status'), 'Mod installed');
+  env.window.__VXP__.settings.lang = 'auto';
+  env.click();
+  env.sync();
+  assert.equal(env.attributes.get('data-vxp-ready-label'), 'Подготовка мода…');
+  env.document.documentElement.lang = 'en';
+  env.sync();
+  assert.equal(env.attributes.get('data-vxp-ready-label'), 'Preparing mod…');
+});
+
+test('Installation status colors the button and is hidden during preparation', () => {
+  const env = setup();
+  env.status(false);
+  assert.ok(env.classes.has('vxp-ready-missing'));
+  assert.equal(env.attributes.get('data-vxp-install-status'), 'Mod not installed');
+  env.status(true);
+  assert.ok(env.classes.has('vxp-ready-installed'));
+  assert.equal(env.classes.has('vxp-ready-missing'), false);
+  assert.equal(env.attributes.get('data-vxp-install-status'), 'Mod installed');
+  env.click();
+  env.sync();
+  assert.equal(env.classes.has('vxp-ready-installed'), false);
+  assert.equal(env.attributes.has('data-vxp-install-status'), false);
+  env.finish();
+  env.status(null);
+  assert.equal(env.attributes.has('data-vxp-install-status'), false);
+});
 
 test('First click reaches the site, repeated clicks are blocked without changing disabled', () => {
   const env = setup();
