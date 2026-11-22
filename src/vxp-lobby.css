@@ -1,5 +1,83 @@
 /* Voxalike+OrdaxEd — lobby enhancement styles */
 
+/* ---------- Ready button ---------- */
+.lobby-action-dock .ready-toggle-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 48px;
+  border-radius: 12px;
+  font-weight: 800;
+  transition: background-color .2s, border-color .2s, box-shadow .2s, transform .15s;
+}
+.lobby-action-dock .ready-toggle-button.action-button:not(:disabled):not(.vxp-ready-preparing):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 20px #4ee7d22b;
+}
+.lobby-action-dock .ready-toggle-button:focus-visible {
+  outline: 2px solid #4ee7d2;
+  outline-offset: 3px;
+}
+.lobby-action-dock .ready-toggle-button.installing-button,
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing {
+  color: #e9f5f4;
+  background: #111e29;
+  border: 1px solid #4ee7d266;
+  opacity: 1;
+  cursor: progress;
+  box-shadow: inset 0 0 0 1px #ffffff05;
+}
+.lobby-action-dock .ready-toggle-button.installing-button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: var(--vxp-ready-progress, 0%);
+  background: linear-gradient(100deg, #167b78, #249d8c);
+  box-shadow: 1px 0 12px #4ee7d24d;
+  transition: width .35s ease-out;
+  pointer-events: none;
+}
+.lobby-action-dock .ready-toggle-button .install-progress-label {
+  position: relative;
+  justify-content: center;
+  width: 100%;
+  color: inherit;
+  background: none;
+}
+.lobby-action-dock .ready-toggle-button .install-progress-ring { display: none; }
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing {
+  font-size: 0;
+  gap: 0;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing > * { visibility: hidden; }
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing::after {
+  content: attr(data-vxp-ready-label);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing,
+.lobby-action-dock .ready-toggle-button.vxp-ready-indeterminate {
+  background-image: linear-gradient(110deg, transparent 20%, #4ee7d21c 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: vxp-ready-shimmer 1.8s ease-in-out infinite;
+}
+@keyframes vxp-ready-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-action-dock .ready-toggle-button,
+  .lobby-action-dock .ready-toggle-button.installing-button::before {
+    animation: none;
+    transition: none;
+    transform: none !important;
+  }
+}
+
 /* ---------- Pack picker ---------- */
 .room-pack-select-row > select._vxpPicker {
   display: none;
