@@ -246,12 +246,19 @@
       h('div', { class: 'vxp-inline', style: 'justify-content:space-between;align-items:center;gap:8px' },
         h('div', { class: 'vxp-hint', style: 'flex:1' }, tr('Применяется к записи и сохраняется для следующих дублей.', 'Applied to the take and kept for the next takes.')), reset),
     );
+    const dxSet = (k) => (v, d) => { settings.fx[k] = v; if (d) { saveSettings(); commit(); } };
+    const dxFmt = (v) => (v ? v + '%' : tr('выкл', 'off'));
+    const distAirBox = h('div', { style: 'display:grid;gap:8px' },
+      h('div', { class: 'vxp-knobrow vxp-k2' },
+        rotKnob({ label: tr('Расстояние', 'Distance'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.dist || 0, set: dxSet('dist'), fmt: dxFmt, title: tr('Отдаляет голос: меньше верхов и «близкого» баса, прямой звук тише, добавляются ранние отражения и ближняя комната. Двойной клик — сброс', 'Pushes the voice away: less highs and proximity bass, quieter direct sound, early reflections and a nearby room. Double-click resets') }),
+        rotKnob({ label: tr('Воздух', 'Air'), min: 0, max: 100, step: 1, def: 0, get: () => settings.fx.air || 0, set: dxSet('air'), fmt: dxFmt, title: tr('Добавляет верхам «воздух» и присутствие: подъём верхов и тонкие гармоники выше 6 кГц (как Fresh Air). Двойной клик — сброс', 'Adds air and presence: a high-frequency lift plus subtle harmonics above 6 kHz (like Fresh Air). Double-click resets') })));
     /* отдельные блоки: каждый сворачивается сам по себе */
     return {
       main: h('div', { class: 'vxp-fxwrap', style: 'display:grid;gap:8px' }, h('div', { class: 'vxp-fxpair' }, h('div', { class: 'vxp-pn' }, voiceBox), h('div', { class: 'vxp-pn' }, noiseBox)), foot),
       effector: h('div', { class: 'vxp-xr' }, mkExtra('voice')),
       pro: proBox,
       space: spaceWrap,
+      distair: distAirBox,
     };
   }
   const fxExtraHosts = new Set();
