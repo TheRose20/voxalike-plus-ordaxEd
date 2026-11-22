@@ -468,7 +468,8 @@
     playOriginal() {
       if (player.playing) return player.stop();
       const c = this.clip; if (!c) return;
-      const dur = (c.videoEndSeconds || c.videoStartSeconds + this.clipDur()) - c.videoStartSeconds;
+      // длина = максимум из диапазона видео и длины дорожки оригинала (раньше брался только диапазон видео — оригинал мог обрываться раньше конца дорожки)
+      const dur = Math.max((c.videoEndSeconds || c.videoStartSeconds + this.clipDur()) - c.videoStartSeconds, this.ref ? this.ref.duration : 0);
       const ed = this.editor, label = this.btnOrig.textContent;
       this.btnOrig.textContent = tr('■ Стоп', '■ Stop');
       // Звук оригинала берём из отдельных дорожек мода (vocal + backing), а не из видео:
