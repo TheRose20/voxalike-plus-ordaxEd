@@ -17,7 +17,7 @@
     return out;
   }
 
-  /** «Расстояние»: меньше верха и «близкого» баса, прямой звук тише, ранние отражения и ближняя комната. amt 0..100. */
+  /** «Расстояние»: меньше верха и «близкого» баса, прямой звук тише, лёгкие ранние отражения (без хвоста реверберации). amt 0..100. */
   function vxDistance(x, sr, amt) {
     const d = clamp((+amt || 0) / 100, 0, 1), n = x.length;
     if (!d || !n) return x;
@@ -29,5 +29,5 @@
     for (const [ms, g] of taps) { const D = Math.round(ms / 1000 * sr); for (let i = D; i < n; i++) refl[i] += y[i - D] * g; }
     const rl = biquadRun(refl, biquadCoefs('lp', 3000, 0, 0.6, sr)), g0 = 1 - 0.3 * d, w = 0.55 * d, out = new Float32Array(n);
     for (let i = 0; i < n; i++) out[i] = y[i] * g0 + rl[i] * w;
-    return space(out, sr, { type: 'room', mix: Math.round(26 * d), size: 30, pre: 4 });
+    return out;
   }
