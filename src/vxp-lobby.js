@@ -14,6 +14,14 @@
     // Не меняем disabled: им управляет React. Повторные клики перехватываем
     // до делегированного обработчика сайта, включая активацию с клавиатуры.
     let readyAttempt = null;
+    function readyTr(ru, en) {
+      const language = window.__VXP__ && window.__VXP__.settings && window.__VXP__.settings.lang;
+      if (language === 'ru' || language === 'en') return tr(ru, en);
+      const siteLanguage = document.documentElement.lang.toLowerCase().split('-')[0];
+      if (siteLanguage === 'ru') return tr(ru, ru);
+      if (siteLanguage) return tr(en, en);
+      return tr(ru, en);
+    }
     const readyButtons = () => qsa('.lobby-action-dock .ready-toggle-button');
     function finishReadyAttempt(attempt) {
       if (readyAttempt !== attempt) return;
@@ -51,9 +59,10 @@
           readyAttempt = null;
         }
         const preparing = !!readyAttempt && !installing;
+        syncReadyInstallStatus(button, installing || preparing);
         button.classList.toggle('vxp-ready-preparing', preparing);
         if (preparing) {
-          const label = tr('Подготовка мода…', 'Preparing mod…');
+          const label = readyTr('Подготовка мода…', 'Preparing mod…');
           if (button.getAttribute('data-vxp-ready-label') !== label) button.setAttribute('data-vxp-ready-label', label);
           if (button.getAttribute('aria-disabled') !== 'true') button.setAttribute('aria-disabled', 'true');
           if (button.getAttribute('aria-busy') !== 'true') button.setAttribute('aria-busy', 'true');
@@ -89,6 +98,53 @@
     }, true);
 
     const SETTINGS_KEY = 'vxp-lobby:settings:v1';
+    let installStatusKey = '';
+    let installStatus = null;
+    let installStatusPending = false;
+    let installStatusCheckedAt = 0;
+    function syncReadyInstallStatus(button, busy) {
+      const state = !busy && installStatus !== null ? (installStatus ? 'installed' : 'missing') : '';
+      const label = state ? (installStatus ? readyTr('Мод установлен', 'Mod installed') : readyTr('Мод не установлен', 'Mod not installed')) : '';
+      button.classList.toggle('vxp-ready-installed', state === 'installed');
+      button.classList.toggle('vxp-ready-missing', state === 'missing');
+      if (label) {
+        if (button.getAttribute('data-vxp-install-status') !== label) button.setAttribute('data-vxp-install-status', label);
+      } else if (button.hasAttribute('data-vxp-install-status')) {
+        button.removeAttribute('data-vxp-install-status');
+      }
+    }
+    function refreshReadyInstallStatus() {
+      const pack = currentRoom && currentRoom.status === 'lobby' && currentRoom.lobbyPack;
+      const key = pack ? JSON.stringify([currentRoom.roomId, pack.packId, pack.workshopPackId, pack.workshopPackSlug]) : '';
+      if (key !== installStatusKey) {
+        installStatusKey = key;
+        installStatus = null;
+        installStatusPending = false;
+        installStatusCheckedAt = 0;
+        syncReadyButtons();
+      }
+      if (!key || !readyButtons().length || installStatusPending || Date.now() - installStatusCheckedAt < 3000) return;
+      const utils = window.__VXP_LOBBY_SHARED__;
+      if (!utils) return;
+      installStatusPending = true;
+      utils.idbAllPacks().then((records) => {
+        if (key !== installStatusKey) return;
+        const workshopRecord = utils.findLocalPack(records, pack, null);
+        const record = workshopRecord || records.find((item) => item.id === pack.packId);
+        installStatus = !!(record && Array.isArray(record.files) && record.files.some((file) => file && file.blob && file.blob.size > 0));
+      }).catch((err) => {
+        if (key !== installStatusKey) return;
+        installStatus = null;
+        console.warn('[Voxalike+OrdaxEd] lobby install status', err);
+      }).finally(() => {
+        if (key !== installStatusKey) return;
+        installStatusPending = false;
+        installStatusCheckedAt = Date.now();
+        syncReadyButtons();
+      });
+    }
+    // Установка и удаление могут закончиться без изменения состояния комнаты.
+    setInterval(refreshReadyInstallStatus, 3000);
     function loadSettings() {
       try {
         const raw = localStorage.getItem(SETTINGS_KEY);
@@ -444,6 +500,7 @@
 
     onBus('room', (room) => {
       currentRoom = room;
+      refreshReadyInstallStatus();
       syncReadyButtons();
       if (room && room.status === 'lobby') {
         setTimeout(restoreSettings, 100);
@@ -460,8 +517,9 @@
         if (!ownTarget && externalNode) { scheduleRender(); return; }
       }
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'lang'] });
     syncReadyButtons();
+    refreshReadyInstallStatus();
     scheduleRender();
   };
 

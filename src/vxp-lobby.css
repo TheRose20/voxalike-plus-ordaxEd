@@ -35,7 +35,7 @@
   width: var(--vxp-ready-progress, 0%);
   background: linear-gradient(100deg, #167b78, #249d8c);
   box-shadow: 1px 0 12px #4ee7d24d;
-  transition: width .35s ease-out;
+  transition: width .65s cubic-bezier(.22, .61, .36, 1);
   pointer-events: none;
 }
 .lobby-action-dock .ready-toggle-button .install-progress-label {
@@ -65,6 +65,38 @@
   background-size: 200% 100%;
   animation: vxp-ready-shimmer 1.8s ease-in-out infinite;
 }
+/* Статус внутри кнопки остаётся рядом с «Готов» и не занимает место дока. */
+.lobby-action-dock .ready-toggle-button[data-vxp-install-status] {
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 10px 16px;
+}
+.lobby-action-dock .ready-toggle-button[data-vxp-install-status]::after {
+  content: '· ' attr(data-vxp-install-status);
+  font-size: .78rem;
+  font-weight: 650;
+  opacity: .88;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-missing {
+  color: #fff1cf;
+  background: linear-gradient(120deg, #875019, #a75e20);
+  border: 1px solid #ffc26799;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-missing:not(:disabled):hover {
+  background: linear-gradient(120deg, #995c20, #bb6c28);
+  box-shadow: 0 5px 20px #f7b34430;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-installed {
+  color: #e6f7ff;
+  background: linear-gradient(120deg, #174c76, #21688a);
+  border: 1px solid #6acfff88;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-installed:not(:disabled):hover {
+  background: linear-gradient(120deg, #1e5c8b, #287d9b);
+  box-shadow: 0 5px 20px #57bfff30;
+}
+
 @keyframes vxp-ready-shimmer {
   from { background-position: 180% 0; }
   to { background-position: -80% 0; }
