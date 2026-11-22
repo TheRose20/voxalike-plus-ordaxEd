@@ -7,7 +7,7 @@
  */
 (() => {
   'use strict';
-  const NAME = 'fx', VERSION = '1.4.0';
+  const NAME = 'fx', VERSION = '1.3.0';
   const KEY = 'vxp-fx:v1';
 
   /* ---------------- параметры ---------------- */
@@ -16,7 +16,7 @@
     pitch: 0,          // полутонов, -24..24
     formant: 0,        // полутонов, -12..12 (тембр «размера» горла)
     fkeep: 0,          // 1 — старый режим: тембр (формант) принудительно сохраняется спектральной коррекцией; 0 — как стандартный питч
-    sub: 0, up: 0, upInt: 7, uni: 0, det: 20, crowd: 0, whisper: 0,
+    sub: 0, up: 0, upInt: 7, uni: 0, det: 20, whisper: 0,
     robot: 0, robotHz: 110, ring: 0, ringHz: 30, growl: 0, growlHz: 70,
     drive: 0, crush: 0, low: 0, high: 0, mix: 100, level: 0,
   };
@@ -179,17 +179,6 @@
     });
     return scaleTo(y, rmsOf(x));
   }
-  /** «Толпа»: делает двойника непохожим на оригинал — свой наклон тембра и медленное «плавание» задержки. i — номер голоса, cr 0..1 — разность. */
-  function crowdVoice(y, sr, i, cr, dsp) {
-    const rr = (k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
-    const run = (x, k) => { const o = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let n = 0; n < x.length; n++) { const v = k[0] * x[n] + k[1] * x1 + k[2] * x2 - k[3] * y1 - k[4] * y2; x2 = x1; x1 = x[n]; y2 = y1; y1 = v; o[n] = v; } return o; };
-    let z = run(y, dsp.biquadCoefs('lowshelf', 280, (rr(1) - 0.5) * 8 * cr, 0.7, sr));
-    z = run(z, dsp.biquadCoefs('highshelf', 3200, (rr(2) - 0.5) * 8 * cr, 0.7, sr));
-    z = run(z, dsp.biquadCoefs('peak', 900 + 1600 * rr(3), (rr(4) - 0.5) * 6 * cr, 1.1, sr));
-    const depth = 0.0025 * cr * sr, f = (0.35 + 0.5 * rr(5)) * 2 * Math.PI / sr, ph = rr(6) * 6.283, n = z.length, out = new Float32Array(n);
-    for (let t = 0; t < n; t++) { const q = t - depth * (1 + Math.sin(f * t + ph)) / 2, a0 = Math.floor(q); out[t] = a0 >= 0 && a0 + 1 < n ? z[a0] * (1 - (q - a0)) + z[a0 + 1] * (q - a0) : 0; }
-    return out;
-  }
   function delayed(x, d) { const y = new Float32Array(x.length); if (d < x.length) y.set(x.subarray(0, x.length - d), d); return y; }
   function ringMod(x, sr, f, amt) {
     const y = new Float32Array(x.length), w = (2 * Math.PI * f) / sr;
@@ -243,17 +232,11 @@
     if (P.sub > 0) addScaled(sum, shiftVoice(ctx, P.pitch - 12, P.formant), (P.sub / 100) * 0.9);
     if (P.up > 0) addScaled(sum, shiftVoice(ctx, P.pitch + P.upInt, P.formant), (P.up / 100) * 0.8);
     if (P.uni > 0) {
-      const u = Math.min(6, Math.round(P.uni)), groups = Math.ceil(u / 2), cr = P.crowd / 100;
-      const rr = (i, k) => { const v = Math.sin((i + 1) * 91.7 + k * 17.31) * 43758.5453; return v - Math.floor(v); };
+      const u = Math.min(4, Math.round(P.uni)), groups = Math.ceil(u / 2);
       for (let i = 0; i < u; i++) {
-        const spread = cr > 0 ? (1 + 2 * cr) * (0.6 + 0.8 * rr(i, 1)) : 1;
-        const cents = (i % 2 ? 1 : -1) * P.det * spread * (((i >> 1) + 1) / groups);
-        const v = cached(ctx, 'u|' + P.pitch + '|' + P.formant + '|' + cents.toFixed(2) + '|' + cr.toFixed(2) + '|' + i, () => {
-          let y = ctx.dsp.pitchShift(main, sr, cents / 100);
-          return cr > 0 ? crowdVoice(y, sr, i, cr, ctx.dsp) : y;
-        });
-        const ms = 0.011 + 0.007 * i + cr * (0.012 + 0.06 * rr(i, 2)), g = (0.6 / Math.sqrt(u)) * (cr > 0 ? Math.pow(10, ((rr(i, 3) - 0.5) * 4 * cr) / 20) : 1);
-        addScaled(sum, delayed(v, Math.round(ms * sr)), g);
+        const cents = (i % 2 ? 1 : -1) * P.det * (((i >> 1) + 1) / groups);
+        const v = cached(ctx, 'u|' + P.pitch + '|' + P.formant + '|' + cents.toFixed(2), () => ctx.dsp.pitchShift(main, sr, cents / 100));
+        addScaled(sum, delayed(v, Math.round((0.011 + 0.007 * i) * sr)), 0.6 / Math.sqrt(u));
       }
     }
     if (W > 0) addScaled(sum, cached(ctx, 'w|' + P.pitch + '|' + P.formant, () => whisperize(main)), W * 0.9);
@@ -458,9 +441,8 @@
       const syncKeep = () => keepBtn.classList.toggle('on', val('fkeep') > 0);
       syncKeep(); knobs.add({ _sync: syncKeep });
       const row2 = h('div', { class: 'vfx-row' },
-        K('uni', tr('Хор', 'Chorus'), 0, 6, 1, (v) => (v ? v + '' : tr('выкл', 'off')), 'mid', { title: tr('Двойники голоса (0–6): с «Разностью» превращаются в толпу', 'Voice doubles (0–6): with Spread they become a crowd') }),
+        K('uni', tr('Хор', 'Chorus'), 0, 4, 1, (v) => (v ? v + '' : tr('выкл', 'off')), 'mid', { title: tr('Слегка расстроенные двойники (0–4)', 'Slightly detuned doubles (0–4)') }),
         K('det', tr('Расстройка', 'Detune'), 0, 60, 1, (v) => v + tr(' ц', ' ct'), 'mid', { title: tr('Насколько двойники расстроены', 'How detuned the doubles are') }),
-        K('crowd', tr('Разность', 'Spread'), 0, 100, 1, pc, 'mid', { title: tr('Эффект толпы: насколько двойники отличаются от голоса — больше задержка, питч, тембр и «плавание». 0 — обычный хор', 'Crowd effect: how much the doubles differ from the voice — more delay, pitch, timbre and drift. 0 — plain chorus') }),
         K('whisper', tr('Шёпот', 'Whisper'), 0, 100, 1, pc, 'mid', { title: tr('Дыхательный слой без тона', 'A breathy toneless layer') }),
         K('low', tr('Низы', 'Lows'), -12, 12, 1, dbf, 'mid', { bi: true }),
         K('high', tr('Верха', 'Highs'), -12, 12, 1, dbf, 'mid', { bi: true }));
