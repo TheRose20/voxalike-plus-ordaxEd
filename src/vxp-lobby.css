@@ -568,6 +568,53 @@
 }
 
 /* Сводка по ролям на экране выбора ролей (vxp-lobby-roles.js) */
+.round-slot > .vxp-roles-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 12px;
+}
+@media (min-width: 1100px) and (min-height: 620px) {
+  .round-slot:has(> .vxp-roles-panel):has(> .role-selection-stage) {
+    grid-template-columns: clamp(210px, 18vw, 280px) minmax(0, 1fr);
+  }
+  .round-slot:has(> .vxp-roles-panel):has(> .vxp-role-chat-panel) {
+    grid-template-columns: clamp(210px, 18vw, 280px) minmax(0, 1fr) clamp(260px, 24vw, 380px);
+  }
+  .round-slot > .vxp-roles-panel {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: stretch;
+    height: 100%;
+    max-height: none;
+    margin-bottom: 0;
+    overflow: hidden;
+    padding: 18px 14px;
+  }
+  .round-slot:has(> .vxp-roles-panel) > .role-selection-stage { grid-column: 2; grid-row: 1; }
+  .round-slot:has(> .vxp-roles-panel) > .vxp-role-chat-panel {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .vxp-roles-panel .vxp-roles-head { flex-direction: column; gap: 5px; margin-bottom: 16px; }
+  .vxp-roles-panel .vxp-roles-list { min-height: 0; overflow-y: auto; align-content: start; }
+  .vxp-roles-panel .vxp-roles-row { padding: 14px 0; gap: 8px; }
+  .vxp-roles-panel .vxp-roles-name { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+  .vxp-roles-panel .vxp-roles-count {
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #489dd51a;
+    font-weight: 800;
+  }
+  .vxp-roles-panel .vxp-roles-roles {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+    font-size: 12px;
+  }
+}
 .vxp-roles-panel {
   min-width: 0;
   max-height: 180px;
