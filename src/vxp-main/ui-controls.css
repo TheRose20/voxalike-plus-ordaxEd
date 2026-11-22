@@ -1467,3 +1467,5 @@ canvas.vxp-eqcv {
 .vxp-brandx .vxp-brose{font-size:1.3em}
 .vxp-headl{width:auto}
 @media (max-width:1260px){.vxp-sidebrand{display:none}}
+
+.vxp-k4{grid-template-columns:repeat(4,1fr)}
