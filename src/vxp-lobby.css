@@ -32,10 +32,11 @@
   position: absolute;
   z-index: -1;
   inset: 0 auto 0 0;
-  width: var(--vxp-ready-progress, 0%);
+  width: 100%;
+  transform: translateX(calc(var(--vxp-ready-progress, 0%) - 100%));
   background: linear-gradient(100deg, #167b78, #249d8c);
   box-shadow: 1px 0 12px #4ee7d24d;
-  transition: width .65s cubic-bezier(.22, .61, .36, 1);
+  transition: transform .65s cubic-bezier(.22, .61, .36, 1);
   pointer-events: none;
 }
 .lobby-action-dock .ready-toggle-button .install-progress-label {
@@ -107,6 +108,9 @@
     animation: none;
     transition: none;
     transform: none !important;
+  }
+  .lobby-action-dock .ready-toggle-button.installing-button::before {
+    transform: translateX(calc(var(--vxp-ready-progress, 0%) - 100%)) !important;
   }
 }
 
