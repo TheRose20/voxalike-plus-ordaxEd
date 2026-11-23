@@ -17,13 +17,21 @@
       "32": "icons/icon32.png"
     }
   },
+  "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": ["https://voxalike.com/*", "https://www.voxalike.com/*"],
-      "js": ["vxp-main.js", "vxp-bg.js", "vxp-fx.js","vxp-denoise.js","vxp-room.js", "vxp-lobby-shared.js", "vxp-lobby.js", "vxp-lobby-roles.js", "vxp-lobby-role-chat.js"],
-      "css": ["ui-controls.css", "vxp-lobby.css"],
+      "js": ["vxp-main.js", "vxp-bg.js", "vxp-fx.js","vxp-denoise.js","vxp-room.js", "vxp-lobby-shared.js", "vxp-lobby.js", "vxp-lobby-roles.js", "vxp-lobby-role-chat.js", "vxp-mod-library.js"],
+      "css": ["ui-controls.css", "vxp-lobby.css", "vxp-mod-library.css"],
       "run_at": "document_start",
       "world": "MAIN",
+      "all_frames": false
+    },
+    {
+      "matches": ["https://voxalike.com/*", "https://www.voxalike.com/*"],
+      "js": ["vxp-mod-library-settings.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED",
       "all_frames": false
     }
   ],

@@ -2,7 +2,8 @@
 // Внешний файл — требование CSP MV3. Сеть используется только по нажатию «Проверить обновления»
 // (один GET-запрос к api.github.com; никакие данные о вас не отправляются).
 (function () {
-  var api = typeof browser !== 'undefined' && browser.runtime ? browser : chrome;
+  var useBrowser = typeof browser !== 'undefined' && browser.runtime;
+  var api = useBrowser ? browser : (typeof chrome !== 'undefined' ? chrome : null);
   var REPO = 'TheRose20/voxalike-plus-ordaxEd';
   var EN = {
     k1: 'Dual tracks on the dubbing stage and shifting your take',
@@ -18,7 +19,8 @@
     k11: '❤️ Support original author of Voxalike+',
     k12: 'Unofficial mod: runs on top of voxalike.com on the original servers and is not affiliated with the game\'s developers. Provided “as is”, without warranty — use at your own risk.',
     k13: '🔄 Check for updates',
-    k14: '↻ Reload extension'
+    k14: '↻ Reload extension',
+    sizeColors: 'Mod library size colors'
   };
   var MSG = {
     ru: {
@@ -28,7 +30,8 @@
       dl: 'Скачать',
       how: ' Замените файлы в папке расширения и нажмите «Перезагрузить».',
       err: 'Не удалось проверить (нет сети или лимит GitHub). Попробуйте позже.',
-      reloaded: 'Перезагружаю…'
+      reloaded: 'Перезагружаю…',
+      storageErr: 'Настройка недоступна: не удалось прочитать или сохранить данные.'
     },
     en: {
       checking: 'Checking…',
@@ -37,7 +40,8 @@
       dl: 'Download',
       how: ' Replace the files in the extension folder, then press “Reload”.',
       err: 'Could not check (offline or GitHub rate limit). Try again later.',
-      reloaded: 'Reloading…'
+      reloaded: 'Reloading…',
+      storageErr: 'Setting unavailable: could not read or save data.'
     }
   };
   var isRu = /^(ru|uk|be|kk)\b/.test((navigator.language || '').toLowerCase());
@@ -50,7 +54,47 @@
     });
   }
 
-  var cur = (api.runtime.getManifest() || {}).version || '';
+  var sizeColors = document.getElementById('modSizeColors');
+  var sizeColorsMsg = document.getElementById('sizeColorsMsg');
+  var savedSizeColors = true;
+
+  function storageCall(method, value) {
+    return new Promise(function (resolve, reject) {
+      if (!api || !api.storage || !api.storage.local) {
+        reject(new Error('Storage unavailable'));
+        return;
+      }
+      if (useBrowser) {
+        Promise.resolve(api.storage.local[method](value)).then(resolve, reject);
+      } else {
+        api.storage.local[method](value, function (result) {
+          var error = api.runtime && api.runtime.lastError;
+          if (error) reject(new Error(error.message));
+          else resolve(result);
+        });
+      }
+    });
+  }
+  function storageFailed() {
+    sizeColors.checked = savedSizeColors;
+    sizeColors.disabled = true;
+    sizeColorsMsg.textContent = M.storageErr;
+  }
+  storageCall('get', { vxpModSizeColors: true }).then(function (values) {
+    savedSizeColors = values.vxpModSizeColors !== false;
+    sizeColors.checked = savedSizeColors;
+    sizeColors.disabled = false;
+  }).catch(storageFailed);
+  sizeColors.addEventListener('change', function () {
+    var enabled = sizeColors.checked;
+    sizeColors.disabled = true;
+    storageCall('set', { vxpModSizeColors: enabled }).then(function () {
+      savedSizeColors = enabled;
+      sizeColors.disabled = false;
+    }).catch(storageFailed);
+  });
+
+  var cur = (api && api.runtime ? api.runtime.getManifest() : {}).version || '';
   var ver = document.getElementById('ver'); if (ver && cur) ver.textContent = 'v' + cur;
   var msg = document.getElementById('updMsg');
   var btnCheck = document.getElementById('btnCheck'), btnReload = document.getElementById('btnReload');

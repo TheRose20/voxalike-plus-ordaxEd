@@ -16,6 +16,10 @@
   .links{display:flex;gap:6px;justify-content:space-between}
   .links a{flex:1;text-align:center;font-size:11px;font-weight:800;color:#e89543;text-decoration:none;padding:6px 4px;border:1px solid rgba(78,231,210,.3);border-radius:6px}
   .links a:hover{background:rgba(78,231,210,.08)}
+  .setting{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
+  .setting input{margin:0;accent-color:#e89543}
+  #sizeColorsMsg{min-height:0}
+  #sizeColorsMsg:empty{display:none}
   .upd{display:grid;gap:6px}
   .upd .row{display:flex;gap:6px}
   .upd button{flex:1;cursor:pointer;font:800 11px/1.2 inherit;font-family:inherit;color:#f7f7ff;background:rgba(247,247,255,.06);border:1px solid rgba(78,231,210,.3);border-radius:6px;padding:7px 4px}
@@ -40,6 +44,11 @@
     <li data-i18n="k8">Уведомление, когда подошёл ваш ход</li>
   </ul>
   <a class="btn" data-i18n="k9" href="https://voxalike.com/" target="_blank" rel="noopener">Открыть Voxalike</a>
+  <label class="setting">
+    <input id="modSizeColors" type="checkbox" checked disabled aria-describedby="sizeColorsMsg">
+    <span data-i18n="sizeColors">Цвета размеров в библиотеке модов</span>
+  </label>
+  <p id="sizeColorsMsg" role="status"></p>
   <div class="upd">
     <div class="row">
       <button id="btnCheck" type="button" data-i18n="k13">🔄 Проверить обновления</button>
