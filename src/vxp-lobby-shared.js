@@ -105,6 +105,10 @@
     }).catch((err) => {
       console.warn('[Voxalike+OrdaxEd] lobby local pack', err);
       return null;
+    }).then((counts) => {
+      // Архив мог ещё не сохраниться: следующий запрос должен перечитать IndexedDB.
+      if (!counts && lineCountCache.get(key) === pending) lineCountCache.delete(key);
+      return counts;
     });
     lineCountCache.set(key, pending);
     return pending;
@@ -149,6 +153,9 @@
     }).catch((err) => {
       console.warn('[Voxalike+OrdaxEd] lobby portraits', err);
       return null;
+    }).then((portraits) => {
+      if (!portraits && portraitCache.get(key) === pending) portraitCache.delete(key);
+      return portraits;
     });
     portraitCache.set(key, pending);
     return pending;

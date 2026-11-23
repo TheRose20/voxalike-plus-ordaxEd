@@ -1,5 +1,119 @@
 /* Voxalike+OrdaxEd — lobby enhancement styles */
 
+/* ---------- Ready button ---------- */
+.lobby-action-dock .ready-toggle-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 48px;
+  border-radius: 12px;
+  font-weight: 800;
+  transition: background-color .2s, border-color .2s, box-shadow .2s, transform .15s;
+}
+.lobby-action-dock .ready-toggle-button.action-button:not(:disabled):not(.vxp-ready-preparing):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 20px #4ee7d22b;
+}
+.lobby-action-dock .ready-toggle-button:focus-visible {
+  outline: 2px solid #4ee7d2;
+  outline-offset: 3px;
+}
+.lobby-action-dock .ready-toggle-button.installing-button,
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing {
+  color: #e9f5f4;
+  background: #111e29;
+  border: 1px solid #4ee7d266;
+  opacity: 1;
+  cursor: progress;
+  box-shadow: inset 0 0 0 1px #ffffff05;
+}
+.lobby-action-dock .ready-toggle-button.installing-button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 100%;
+  transform: translateX(calc(var(--vxp-ready-progress, 0%) - 100%));
+  background: linear-gradient(100deg, #167b78, #249d8c);
+  box-shadow: 1px 0 12px #4ee7d24d;
+  transition: transform .65s cubic-bezier(.22, .61, .36, 1);
+  pointer-events: none;
+}
+.lobby-action-dock .ready-toggle-button .install-progress-label {
+  position: relative;
+  justify-content: center;
+  width: 100%;
+  color: inherit;
+  background: none;
+}
+.lobby-action-dock .ready-toggle-button .install-progress-ring { display: none; }
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing {
+  font-size: 0;
+  gap: 0;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing > * { visibility: hidden; }
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing::after {
+  content: attr(data-vxp-ready-label);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-preparing,
+.lobby-action-dock .ready-toggle-button.vxp-ready-indeterminate {
+  background-image: linear-gradient(110deg, transparent 20%, #4ee7d21c 50%, transparent 80%);
+  background-size: 200% 100%;
+  animation: vxp-ready-shimmer 1.8s ease-in-out infinite;
+}
+/* Статус внутри кнопки остаётся рядом с «Готов» и не занимает место дока. */
+.lobby-action-dock .ready-toggle-button[data-vxp-install-status] {
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 10px 16px;
+}
+.lobby-action-dock .ready-toggle-button[data-vxp-install-status]::after {
+  content: '· ' attr(data-vxp-install-status);
+  font-size: .78rem;
+  font-weight: 650;
+  opacity: .88;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-missing {
+  color: #fff1cf;
+  background: linear-gradient(120deg, #875019, #a75e20);
+  border: 1px solid #ffc26799;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-missing:not(:disabled):hover {
+  background: linear-gradient(120deg, #995c20, #bb6c28);
+  box-shadow: 0 5px 20px #f7b34430;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-installed {
+  color: #e6f7ff;
+  background: linear-gradient(120deg, #174c76, #21688a);
+  border: 1px solid #6acfff88;
+}
+.lobby-action-dock .ready-toggle-button.vxp-ready-installed:not(:disabled):hover {
+  background: linear-gradient(120deg, #1e5c8b, #287d9b);
+  box-shadow: 0 5px 20px #57bfff30;
+}
+
+@keyframes vxp-ready-shimmer {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-action-dock .ready-toggle-button,
+  .lobby-action-dock .ready-toggle-button.installing-button::before {
+    animation: none;
+    transition: none;
+    transform: none !important;
+  }
+  .lobby-action-dock .ready-toggle-button.installing-button::before {
+    transform: translateX(calc(var(--vxp-ready-progress, 0%) - 100%)) !important;
+  }
+}
+
 /* ---------- Pack picker ---------- */
 .room-pack-select-row > select._vxpPicker {
   display: none;
@@ -454,6 +568,53 @@
 }
 
 /* Сводка по ролям на экране выбора ролей (vxp-lobby-roles.js) */
+.round-slot > .vxp-roles-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 12px;
+}
+@media (min-width: 1100px) and (min-height: 620px) {
+  .round-slot:has(> .vxp-roles-panel):has(> .role-selection-stage) {
+    grid-template-columns: clamp(210px, 18vw, 280px) minmax(0, 1fr);
+  }
+  .round-slot:has(> .vxp-roles-panel):has(> .vxp-role-chat-panel) {
+    grid-template-columns: clamp(210px, 18vw, 280px) minmax(0, 1fr) clamp(260px, 24vw, 380px);
+  }
+  .round-slot > .vxp-roles-panel {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: stretch;
+    height: 100%;
+    max-height: none;
+    margin-bottom: 0;
+    overflow: hidden;
+    padding: 18px 14px;
+  }
+  .round-slot:has(> .vxp-roles-panel) > .role-selection-stage { grid-column: 2; grid-row: 1; }
+  .round-slot:has(> .vxp-roles-panel) > .vxp-role-chat-panel {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .vxp-roles-panel .vxp-roles-head { flex-direction: column; gap: 5px; margin-bottom: 16px; }
+  .vxp-roles-panel .vxp-roles-list { min-height: 0; overflow-y: auto; align-content: start; }
+  .vxp-roles-panel .vxp-roles-row { padding: 14px 0; gap: 8px; }
+  .vxp-roles-panel .vxp-roles-name { white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
+  .vxp-roles-panel .vxp-roles-count {
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #489dd51a;
+    font-weight: 800;
+  }
+  .vxp-roles-panel .vxp-roles-roles {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+    font-size: 12px;
+  }
+}
 .vxp-roles-panel {
   min-width: 0;
   max-height: 180px;

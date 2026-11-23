@@ -11,7 +11,143 @@
     let currentRoom = window.__VXP__ && window.__VXP__.room && window.__VXP__.room.state;
     let renderQueued = false;
 
+    // Не меняем disabled: им управляет React. Повторные клики перехватываем
+    // до делегированного обработчика сайта, включая активацию с клавиатуры.
+    let readyAttempt = null;
+    function setReadyClass(button, name, enabled) {
+      if (button.classList.contains(name) !== enabled) button.classList.toggle(name, enabled);
+    }
+    function readyTr(ru, en) {
+      const language = window.__VXP__ && window.__VXP__.settings && window.__VXP__.settings.lang;
+      if (language === 'ru' || language === 'en') return tr(ru, en);
+      const siteLanguage = document.documentElement.lang.toLowerCase().split('-')[0];
+      if (siteLanguage === 'ru') return tr(ru, ru);
+      if (siteLanguage) return tr(en, en);
+      return tr(ru, en);
+    }
+    const readyButtons = () => qsa('.lobby-action-dock .ready-toggle-button');
+    function finishReadyAttempt(attempt) {
+      if (readyAttempt !== attempt) return;
+      clearTimeout(attempt.timer);
+      readyAttempt = null;
+      syncReadyButtons();
+    }
+    function armReadyTimeout(attempt) {
+      clearTimeout(attempt.timer);
+      attempt.timer = setTimeout(() => {
+        if (readyAttempt !== attempt) return;
+        if (attempt.requests || readyButtons().some((button) => button.classList.contains('installing-button'))) {
+          armReadyTimeout(attempt);
+        } else {
+          // Страховка для раннего отказа сайта без запроса ready и без установки.
+          finishReadyAttempt(attempt);
+        }
+      }, 60000);
+    }
+    function syncReadyButtons() {
+      const buttons = readyButtons();
+      if (readyAttempt) {
+        const room = currentRoom;
+        const key = room && JSON.stringify([room.roomId, room.lobbyPack]);
+        if (!buttons.length || (room && (room.status !== 'lobby' || key !== readyAttempt.roomKey))) {
+          clearTimeout(readyAttempt.timer);
+          readyAttempt = null;
+        }
+      }
+      for (const button of buttons) {
+        const installing = button.classList.contains('installing-button');
+        if (readyAttempt && installing) readyAttempt.sawInstalling = true;
+        if (readyAttempt && !installing && readyAttempt.sawInstalling && !readyAttempt.requests) {
+          clearTimeout(readyAttempt.timer);
+          readyAttempt = null;
+        }
+        const preparing = !!readyAttempt && !installing;
+        syncReadyInstallStatus(button, installing || preparing);
+        setReadyClass(button, 'vxp-ready-preparing', preparing);
+        if (preparing) {
+          const label = readyTr('Подготовка мода…', 'Preparing mod…');
+          if (button.getAttribute('data-vxp-ready-label') !== label) button.setAttribute('data-vxp-ready-label', label);
+          if (button.getAttribute('aria-disabled') !== 'true') button.setAttribute('aria-disabled', 'true');
+          if (button.getAttribute('aria-busy') !== 'true') button.setAttribute('aria-busy', 'true');
+        } else if (button.hasAttribute('data-vxp-ready-label')) {
+          button.removeAttribute('data-vxp-ready-label');
+          button.removeAttribute('aria-disabled');
+          button.removeAttribute('aria-busy');
+        }
+        const label = button.querySelector('.install-progress-label');
+        const raw = label && !label.classList.contains('indeterminate') && label.style.getPropertyValue('--install-progress').trim();
+        const percent = raw && /^\d+(?:\.\d+)?%$/.test(raw) ? Math.max(0, Math.min(100, parseFloat(raw))) + '%' : '';
+        if (button.style.getPropertyValue('--vxp-ready-progress') !== percent) {
+          if (percent) button.style.setProperty('--vxp-ready-progress', percent);
+          else button.style.removeProperty('--vxp-ready-progress');
+        }
+        setReadyClass(button, 'vxp-ready-indeterminate', installing && !percent);
+      }
+    }
+    document.addEventListener('click', (event) => {
+      const button = event.target.closest?.('.lobby-action-dock .ready-toggle-button');
+      if (!button) return;
+      if (readyAttempt) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      // Кнопка снятия готовности остаётся штатной.
+      if (button.disabled || button.classList.contains('ghost-button')) return;
+      const attempt = { requests: 0, sawInstalling: false, roomKey: currentRoom && JSON.stringify([currentRoom.roomId, currentRoom.lobbyPack]) };
+      readyAttempt = attempt;
+      armReadyTimeout(attempt);
+      queueMicrotask(syncReadyButtons);
+    }, true);
+
     const SETTINGS_KEY = 'vxp-lobby:settings:v1';
+    let installStatusKey = '';
+    let installStatus = null;
+    let installStatusPending = false;
+    let installStatusCheckedAt = 0;
+    function syncReadyInstallStatus(button, busy) {
+      const state = !busy && installStatus !== null ? (installStatus ? 'installed' : 'missing') : '';
+      const label = state ? (installStatus ? readyTr('Мод установлен', 'Mod installed') : readyTr('Мод не установлен', 'Mod not installed')) : '';
+      setReadyClass(button, 'vxp-ready-installed', state === 'installed');
+      setReadyClass(button, 'vxp-ready-missing', state === 'missing');
+      if (label) {
+        if (button.getAttribute('data-vxp-install-status') !== label) button.setAttribute('data-vxp-install-status', label);
+      } else if (button.hasAttribute('data-vxp-install-status')) {
+        button.removeAttribute('data-vxp-install-status');
+      }
+    }
+    function refreshReadyInstallStatus() {
+      const pack = currentRoom && currentRoom.status === 'lobby' && currentRoom.lobbyPack;
+      const key = pack ? JSON.stringify([currentRoom.roomId, pack.packId, pack.workshopPackId, pack.workshopPackSlug]) : '';
+      if (key !== installStatusKey) {
+        installStatusKey = key;
+        installStatus = null;
+        installStatusPending = false;
+        installStatusCheckedAt = 0;
+        syncReadyButtons();
+      }
+      if (!key || !readyButtons().length || installStatusPending || Date.now() - installStatusCheckedAt < 3000) return;
+      const utils = window.__VXP_LOBBY_SHARED__;
+      if (!utils) return;
+      installStatusPending = true;
+      utils.idbAllPacks().then((records) => {
+        if (key !== installStatusKey) return;
+        const workshopRecord = utils.findLocalPack(records, pack, null);
+        const record = workshopRecord || records.find((item) => item.id === pack.packId);
+        installStatus = !!(record && Array.isArray(record.files) && record.files.some((file) => file && file.blob && file.blob.size > 0));
+      }).catch((err) => {
+        if (key !== installStatusKey) return;
+        installStatus = null;
+        console.warn('[Voxalike+OrdaxEd] lobby install status', err);
+      }).finally(() => {
+        if (key !== installStatusKey) return;
+        installStatusPending = false;
+        installStatusCheckedAt = Date.now();
+        syncReadyButtons();
+      });
+    }
+    // Установка и удаление могут закончиться без изменения состояния комнаты.
+    setInterval(refreshReadyInstallStatus, 3000);
     function loadSettings() {
       try {
         const raw = localStorage.getItem(SETTINGS_KEY);
@@ -304,35 +440,43 @@
         for (const old of qsa('.vxp-lobby-info')) old.remove();
         return;
       }
-      const hosts = qsa('.selected-pack-card');
       const signature = JSON.stringify(pack);
-      const pending = [];
-      for (const host of hosts) {
-        const old = host.querySelector('.vxp-lobby-info');
-        if (old && old._vxpPackSignature === signature) continue;
-        const loading = infoCard(pack, null, null);
-        loading._vxpPackSignature = signature;
-        if (old) old.replaceWith(loading);
-        else host.append(loading);
-        pending.push({ host, card: loading });
-      }
-      if (!pending.length) return;
-      // Обновляем только карточки этого запроса, не затрагивая уже выбранный другой мод.
-      const update = (detail, lineCounts) => {
-        for (const entry of pending) {
-          if (!entry.host.isConnected || entry.card.parentElement !== entry.host) continue;
-          const next = infoCard(pack, detail, lineCounts);
+      for (const host of qsa('.selected-pack-card')) {
+        let card = host.querySelector('.vxp-lobby-info');
+        if (!card || card._vxpPackSignature !== signature) {
+          const next = infoCard(pack, null, null);
           next._vxpPackSignature = signature;
-          entry.card.replaceWith(next);
-          entry.card = next;
+          if (card) card.replaceWith(next);
+          else host.append(next);
+          card = next;
         }
-      };
-      lookup(pack).then((detail) => {
-        update(detail, null);
-        loadLineCounts(pack, detail).then((lineCounts) => {
-          if (lineCounts) update(detail, lineCounts);
+        // Не пересоздаём превью при polling комнаты или обновлении процентов.
+        // При отсутствии архива разрешаем повторное чтение после его установки.
+        if (card._vxpLoading || (card._vxpCounts && card._vxpDetail === libraryDetail(pack)) ||
+            Date.now() - (card._vxpCheckedAt || 0) < 3000) continue;
+        card._vxpLoading = true;
+        let active = card;
+        const update = (detail, counts) => {
+          if (!host.isConnected || active.parentElement !== host) return;
+          if (active._vxpDetail === detail && active._vxpCounts === counts) return;
+          const next = infoCard(pack, detail, counts);
+          next._vxpPackSignature = signature;
+          next._vxpDetail = detail;
+          next._vxpCounts = counts;
+          next._vxpLoading = true;
+          active.replaceWith(next);
+          active = next;
+        };
+        lookup(pack).then(async (detail) => {
+          const counts = await loadLineCounts(pack, detail);
+          update(detail, counts);
+        }).catch((err) => {
+          console.warn('[Voxalike+OrdaxEd] lobby card', err);
+        }).finally(() => {
+          active._vxpLoading = false;
+          active._vxpCheckedAt = Date.now();
         });
-      });
+      }
     }
     function scheduleRender() {
       if (renderQueued) return;
@@ -345,21 +489,39 @@
 
     const currentFetch = window.fetch;
     window.fetch = async function (input, init) {
-      const response = await currentFetch.apply(this, arguments);
       const url = typeof input === 'string' ? input : (input && input.url) || '';
-      if (response.ok && /\/api\/library-sync(?:[/?]|$)/.test(url)) response.clone().json().then(ingestLibrary).catch(() => {});
+      const attempt = readyAttempt;
+      const tracked = attempt && /\/api\/(?:workshop\/(?:lookup|subscribe|download)(?:[/?]|$)|rooms\/ready(?:[/?]|$))/.test(url);
+      if (tracked) { attempt.requests++; armReadyTimeout(attempt); }
+      let response;
+      try {
+        response = await currentFetch.apply(this, arguments);
+        if (tracked && (!response.ok || /\/api\/rooms\/ready(?:[/?]|$)/.test(url))) finishReadyAttempt(attempt);
+      } catch (err) {
+        if (tracked) finishReadyAttempt(attempt);
+        throw err;
+      } finally {
+        if (tracked) { attempt.requests--; setTimeout(syncReadyButtons, 0); }
+      }
+      if (response.ok && /\/api\/(?:workshop\/)?library-sync(?:[/?]|$)/.test(url)) {
+        response.clone().json().then((data) => { ingestLibrary(data); scheduleRender(); }).catch(() => {});
+      }
       return response;
     };
 
     onBus('room', (room) => {
       currentRoom = room;
+      refreshReadyInstallStatus();
+      syncReadyButtons();
       if (room && room.status === 'lobby') {
         setTimeout(restoreSettings, 100);
       }
       scheduleRender();
     });
     const observer = new MutationObserver((records) => {
+      syncReadyButtons();
       for (const record of records) {
+        if (record.type === 'attributes') continue;
         const ownTarget = record.target.nodeType === 1 && record.target.closest('.vxp-lobby-info');
         const externalNode = [...record.addedNodes, ...record.removedNodes].some((node) => {
           return node.nodeType !== 1 || !node.matches('.vxp-lobby-info, .vxp-lobby-info *');
@@ -367,7 +529,9 @@
         if (!ownTarget && externalNode) { scheduleRender(); return; }
       }
     });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'lang'] });
+    syncReadyButtons();
+    refreshReadyInstallStatus();
     scheduleRender();
   };
 
