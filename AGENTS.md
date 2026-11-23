@@ -14,9 +14,11 @@ popup to check for updates.
 ## Stack and Constraints
 
 - Vanilla JavaScript; no npm packages, package manager, or transpilation.
-- Chrome/Chromium uses Manifest V3; Firefox uses a generated manifest.
-- Scripts run in the `MAIN` world at `document_start` on
-  `https://voxalike.com/*` and `https://www.voxalike.com/*`.
+- Chromium 111+ uses Manifest V3 with `background.service_worker`; Firefox
+  128+ uses a generated manifest with `background.scripts`. Keep these distinct.
+- Game scripts run in the `MAIN` world at `document_start` on
+  `https://voxalike.com/*` and `https://www.voxalike.com/*`; the extension
+  storage bridge runs separately in the `ISOLATED` world.
 - The mod relies on Voxalike internal DOM, React/Fiber data, and network
   requests. Game-site updates can break individual features.
 - Audio stays local and uses Web Audio API, AudioWorklet,
@@ -38,32 +40,39 @@ src/
     fx-studio.js              Advanced FX studio: EQ, compressor, limiter
     recording-studio.js       Studio window and advance-line recording
     player-stats-api.js       Lobby player stats and public module API
-  vxp-bg.js                   Custom site backgrounds (IndexedDB)
+  vxp-storage-host.js         Extension background settings/image storage host
+  vxp-mod-library-settings.js Isolated-world storage bridge
+  vxp-bg.js                   Custom site backgrounds (extension IndexedDB)
   vxp-fx.js                   Offline voice-effector module
   vxp-room.js                 Offline automatic dereverberation
   vxp-denoise.src.js          Neural-denoise template
   models/                     GTCRN and RNNoise WASM models
 extension/
   manifest.json               Chrome MV3 manifest and content-script order
-  popup.html, popup.js        Version, manual update check, extension reload
+  popup.html, popup.js, popup.css  Shared settings, backgrounds, backup, about/updates
   icons/                      Extension icons
 scripts/
   build-main.js               Concatenates src/vxp-main fragments
   embed-models.js             Embeds WASM models as base64 in vxp-denoise.js
   make-firefox-manifest.js    Creates Firefox manifest
-  make-userscript.js          Creates userscript from manifest script order
-build.sh                      Builds Chrome ZIP, Firefox XPI, and userscript
+build.sh                      Builds Chrome ZIP and Firefox XPI
 dist/                         Generated release artifacts
 extension-build/              Generated unpacked Chrome extension
 ```
 
 ## Execution Order
 
-`extension/manifest.json` loads scripts in this order:
+`extension/manifest.json` is the source of truth for script order. MAIN scripts:
 
 ```text
 vxp-main.js → vxp-bg.js → vxp-fx.js → vxp-denoise.js → vxp-room.js
+→ vxp-lobby-shared.js → vxp-lobby.js → vxp-lobby-roles.js
+→ vxp-lobby-role-chat.js → vxp-mod-library.js
 ```
+
+`vxp-mod-library-settings.js` is a separate ISOLATED content script. It bridges
+page preference/image requests to `vxp-storage-host.js` via runtime messaging;
+the host is the authoritative extension backend, not a site iframe.
 
 `vxp-main.js` is generated from `src/vxp-main/`. The explicit `files` array in
 `scripts/build-main.js` defines fragment order and is a build contract.
@@ -115,22 +124,34 @@ schema or keys without a migration path for existing recordings.
 
 ### Backgrounds
 
-`vxp-bg.js` stores images locally in IndexedDB database `vxp-bg`, generates
-previews, and uses object URLs. Revoke every newly created object URL with
+`vxp-bg.js` uses the extension background host to store images and previews in
+extension-origin IndexedDB `vxp-bg`. Revoke every newly created object URL with
 `URL.revokeObjectURL` following the existing pattern.
 
 ## Storage
 
 | Storage | Purpose |
 |---|---|
-| `localStorage['vxp:settings:v1']` | Main-module settings |
-| `localStorage['vxp-bg:v1']` | Background settings |
-| `localStorage['vxp-fx:v1']` | Voice-effector settings |
-| IndexedDB `vxp-bg` | Original background images and previews |
-| Recording-queue IndexedDB | Saved advance-recorded lines |
+| Extension `storage.local` | Theme, language, background, main/DSP, FX preset, lobby and mod-size color preferences |
+| Extension-origin IndexedDB `vxp-bg` | Original background images and previews, owned by the background host |
+| Site recording-queue IndexedDB | Saved advance-recorded lines; excluded from popup backups |
 
-Keep storage keys backward compatible. Add safe migrations and defaults when
-changing a saved structure.
+Popup Settings and About tabs share preferences with the mod and notify open
+Voxalike tabs. Old site `localStorage` and background IndexedDB are not migrated.
+Keep current extension keys backward compatible and validate stored/imported data.
+
+Same-ID updates retain extension data; uninstalling removes it. The public
+Chromium manifest `key` fixes ID `ngieooojhcehbfhpancjbdenjmhffple`. The Firefox
+generator removes that key and sets ID
+`voxalike-plus-ordaxed-storage@ordax.community`. Moving from an old ID is a clean
+settings install, not an automatic storage migration.
+
+Popup backup export/import uses local JSON containing settings and all images,
+not recordings or folder bindings. Import replaces settings and adds images
+without deleting existing images. Export before uninstalling; a backup from the
+new popup can be imported into another installation.
+
+The popup community Discord link is https://discord.gg/MxfUPQnJYu.
 
 ## Build and Validation
 
@@ -146,9 +167,21 @@ The script:
 2. Runs `node --check` on source modules.
 3. Concatenates `src/vxp-main/` into `build/<target>/vxp-main.js`.
 4. Embeds WASM into `vxp-denoise.js`.
-5. Creates Chrome and Firefox builds.
-6. Generates a userscript from `content_scripts` order.
-7. Packages reproducible ZIP/XPI archives and refreshes `extension-build/`.
+5. Creates Chromium and generated Firefox builds with distinct background manifests.
+6. Packages reproducible ZIP/XPI archives and refreshes `extension-build/`.
+
+Only extension builds are supported.
+
+Focused popup/storage tests:
+
+```bash
+node scripts/test-extension-storage.js
+node scripts/test-popup.js
+```
+
+Manual live-browser tests in Chromium 111+ and Firefox 128+ are still required:
+popup/tab synchronization, settings and images across restart/same-ID update,
+backup round-trip, clean new-ID install, and live Voxalike integration.
 
 For a focused main-module check:
 
@@ -162,11 +195,12 @@ Delete `build-main-check.js` after checking. For standalone modules, run
 
 ## Change Rules
 
-- Edit `src/`, `extension/`, and `scripts/` only. Do not manually edit `dist/`,
+- Edit source under `src/`, `extension/`, and `scripts/`; documentation changes
+  may edit root Markdown files. Do not manually edit `dist/`,
   `build/`, `extension-build/`, or generated `vxp-denoise.js`.
 - When adding an external module, add it to `content_scripts[0].js` in
-  `extension/manifest.json` and copy it in `build.sh`. Firefox and userscript
-  generation derive their order from the manifest.
+  `extension/manifest.json` and copy it in `build.sh`. Firefox generation
+  derives its script order from the manifest.
 - Keep `vxp-main.js` before modules that use `VXP.api`.
 - Avoid third-party dependencies; the project intentionally uses standard
   Node.js build scripts only.

@@ -15,6 +15,8 @@
       } else if (!want && n.monitor) {
         n.monitor.disconnect(); try { n.gain.disconnect(n.monitor); } catch {}
         n.monitor = null;
+      } else if (want && n.monitor) {
+        n.monitor.gain.setTargetAtTime(settings.monitorVol, n.ctx.currentTime, 0.02);
       }
     } catch {}
   }

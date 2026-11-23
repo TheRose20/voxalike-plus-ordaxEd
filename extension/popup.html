@@ -2,67 +2,32 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Voxalike+ordaxEd</title>
-<style>
-  body{margin:0;width:300px;background:#0a0f19;color:#f7f7ff;font:14px/1.4 "Nunito Variable","Segoe UI",system-ui,sans-serif}
-  .wrap{padding:14px;display:grid;gap:10px}
-  h1{margin:0;font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px}
-  h1 img{width:24px;height:24px}
-  small{color:#e89543;font-weight:900;letter-spacing:.05em;text-transform:uppercase;font-size:10px}
-  ul{margin:0;padding-left:18px;color:rgba(247,247,255,.8);font-size:12px}
-  li{margin:2px 0}
-  a.btn{display:block;text-align:center;text-decoration:none;padding:9px;border-radius:8px;font-weight:900;background:linear-gradient(180deg,#e89543,#e86543);color:#03141a}
-  p{margin:0;font-size:11px;color:rgba(247,247,255,.5)}
-  .links{display:flex;gap:6px;justify-content:space-between}
-  .links a{flex:1;text-align:center;font-size:11px;font-weight:800;color:#e89543;text-decoration:none;padding:6px 4px;border:1px solid rgba(78,231,210,.3);border-radius:6px}
-  .links a:hover{background:rgba(78,231,210,.08)}
-  .setting{display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer}
-  .setting input{margin:0;accent-color:#e89543}
-  #sizeColorsMsg{min-height:0}
-  #sizeColorsMsg:empty{display:none}
-  .upd{display:grid;gap:6px}
-  .upd .row{display:flex;gap:6px}
-  .upd button{flex:1;cursor:pointer;font:800 11px/1.2 inherit;font-family:inherit;color:#f7f7ff;background:rgba(247,247,255,.06);border:1px solid rgba(78,231,210,.3);border-radius:6px;padding:7px 4px}
-  .upd button:hover{background:rgba(78,231,210,.12)}
-  .upd button:disabled{opacity:.5;cursor:default}
-  #updMsg{font-size:11px;color:rgba(247,247,255,.75);min-height:14px}
-  #updMsg a{color:#e89543;font-weight:800}
-  #updMsg.ok{color:#e89543}
-</style>
+<link rel="stylesheet" href="popup.css">
 </head>
 <body>
-<div class="wrap">
-  <h1><img src="icons/icon48.png" alt="">Voxalike+ordaxEd<small id="ver">v1.3.0</small></h1>
-  <ul>
-    <li data-i18n="k1">Две дорожки на сцене озвучки и сдвиг своей записи</li>
-    <li data-i18n="k2">Усиление микрофона и индикатор уровня</li>
-    <li data-i18n="k3">«Слушать оригинал» и «слушать себя» при записи</li>
-    <li data-i18n="k4">Запись всех своих реплик заранее с авто-отправкой</li>
-    <li data-i18n="k5">Питч, скорость, громкость, «под водой», эхо, срез низов</li>
-    <li data-i18n="k6">Монтаж: ножницы, перемещение и удаление кусков</li>
-    <li data-i18n="k7">Отсчёт 3-2-1, волна в реальном времени, буфер 5 с</li>
-    <li data-i18n="k8">Уведомление, когда подошёл ваш ход</li>
-  </ul>
-  <a class="btn" data-i18n="k9" href="https://voxalike.com/" target="_blank" rel="noopener">Открыть Voxalike</a>
-  <label class="setting">
-    <input id="modSizeColors" type="checkbox" checked disabled aria-describedby="sizeColorsMsg">
-    <span data-i18n="sizeColors">Цвета размеров в библиотеке модов</span>
-  </label>
-  <p id="sizeColorsMsg" role="status"></p>
-  <div class="upd">
-    <div class="row">
-      <button id="btnCheck" type="button" data-i18n="k13">🔄 Проверить обновления</button>
-      <button id="btnReload" type="button" data-i18n="k14">↻ Перезагрузить расширение</button>
-    </div>
-    <div id="updMsg" role="status"></div>
+<header class="header">
+  <div class="brand"><img src="icons/icon48.png" alt=""><div><strong>Voxalike+ordaxEd</strong><span id="version"></span></div></div>
+  <a class="primary" href="https://voxalike.com/" target="_blank" rel="noopener" data-i18n="open"></a>
+</header>
+<nav class="tabs" role="tablist" aria-label="Voxalike+ordaxEd">
+  <button id="tab-settings" role="tab" aria-selected="true" aria-controls="panel-settings" tabindex="0" data-i18n="settings"></button>
+  <button id="tab-about" role="tab" aria-selected="false" aria-controls="panel-about" tabindex="-1" data-i18n="about"></button>
+</nav>
+<main>
+  <div id="panel-settings" role="tabpanel" aria-labelledby="tab-settings">
+    <nav class="subnav" role="tablist" data-i18n-label="settings">
+      <button id="category-general" role="tab" aria-selected="true" aria-controls="settings-content" tabindex="0" data-category="general" data-i18n="general"></button>
+      <button id="category-gallery" role="tab" aria-selected="false" aria-controls="settings-content" tabindex="-1" data-category="gallery" data-i18n="gallery"></button>
+      <button id="category-backgroundAppearance" role="tab" aria-selected="false" aria-controls="settings-content" tabindex="-1" data-category="backgroundAppearance" data-i18n="backgroundAppearance"></button>
+      <button id="category-service" role="tab" aria-selected="false" aria-controls="settings-content" tabindex="-1" data-category="service" data-i18n="service"></button>
+    </nav>
+    <div id="settings-content" role="tabpanel" aria-labelledby="category-general"></div>
   </div>
-  <div class="links">
-    <a data-i18n="k10" href="https://github.com/TheRose20/voxalike-plus-ordaxEd/issues/new/choose" target="_blank" rel="noopener">💡 Идея / ошибка</a>
-    <a href="https://github.com/TheRose20/voxalike-plus-ordaxEd" target="_blank" rel="noopener">GitHub</a>
-    <a data-i18n="k11" href="https://boosty.to/el_beshuele/donate" target="_blank" rel="noopener" title="Boosty оригинального автора Voxalike+">❤️ Поддержать</a>
-  </div>
-  <p data-i18n="k12">Неофициальный мод: работает поверх voxalike.com на оригинальных серверах, не связан с разработчиками игры. Предоставляется «как есть», без гарантий — используйте на свой риск.</p>
-</div>
+  <div id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden></div>
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+</main>
 <script src="popup.js"></script>
 </body>
 </html>

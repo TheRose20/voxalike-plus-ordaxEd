@@ -1,53 +1,48 @@
-// Isolated-world bridge: expose only this local preference to MAIN.
-(function () {
+/* Isolated relay: never expose arbitrary runtime APIs or storage keys to MAIN. */
+(() => {
   'use strict';
+  const api = typeof browser !== 'undefined' ? browser : chrome;
+  const channel = 'vxp-extension-storage-v1';
+  const operations = new Set(['settings.get', 'settings.set', 'settings.patch', 'bg.list', 'bg.get', 'bg.put', 'bg.delete']);
+  const send = data => window.postMessage({ channel, from: 'extension', ...data }, location.origin);
+  const changed = {};
+  function publishColors(value) { document.documentElement?.setAttribute('data-vxp-mod-size-colors', value === false ? 'off' : 'on'); }
 
-  var useBrowser = typeof browser !== 'undefined' && browser.runtime;
-  var api = useBrowser ? browser : (typeof chrome !== 'undefined' ? chrome : null);
-  var enabled = true;
-  var changed = false;
-
-  function publish() {
-    if (document.documentElement) {
-      document.documentElement.setAttribute('data-vxp-mod-size-colors', enabled ? 'on' : 'off');
+  window.addEventListener('message', async e => {
+    const d = e.data;
+    if (e.source !== window || e.origin !== location.origin || d?.channel !== channel || d.from !== 'page') return;
+    if (d.op === 'hello') { send({ event: 'ready' }); return; }
+    if (!Number.isSafeInteger(d.id)) return;
+    try {
+      if (!operations.has(d.op)) throw new Error('Unsupported storage operation');
+      // A spread leaves nested page objects behind Firefox Xrays. JSON parsing
+      // creates relay-owned objects without inspecting their foreign constructor.
+      const args = d.args === undefined ? undefined : JSON.parse(JSON.stringify(d.args));
+      const response = await api.runtime.sendMessage({ type: 'vxp-storage-request', op: d.op, args });
+      if (!response || response.error) throw new Error(response?.error || 'Extension storage did not respond');
+      send({ id: d.id, result: response.result });
+    } catch (error) { send({ id: d.id, error: String(error.message || error) }); }
+  });
+  api.runtime.onMessage.addListener(message => {
+    if (message?.type === 'vxp-storage-event' && message.event === 'backgrounds') send({ event: 'backgrounds' });
+    return false;
+  });
+  api.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    const values = {};
+    for (const k of ['vxpTheme', 'vxpLang', 'vxpBgSettings', 'vxpModSizeColors', 'vxpSettings', 'vxpFxSettings', 'vxpLobbySettings']) {
+      if (k in changes) { changed[k] = true; values[k] = changes[k].newValue; }
     }
-  }
-
+    if ('vxpModSizeColors' in values) publishColors(values.vxpModSizeColors);
+    if (Object.keys(values).length) send({ event: 'settings', values });
+  });
+  api.storage.local.get('vxpModSizeColors').then(values => {
+    if (!changed.vxpModSizeColors) publishColors(values.vxpModSizeColors);
+  }, error => console.warn('[VXP] storage', error));
   if (!document.documentElement) {
-    var observer = new MutationObserver(function () {
-      if (!document.documentElement) return;
-      publish();
-      observer.disconnect();
+    const observer = new MutationObserver(() => {
+      if (document.documentElement) { observer.disconnect(); api.storage.local.get('vxpModSizeColors').then(v => publishColors(v.vxpModSizeColors), () => {}); }
     });
     observer.observe(document, { childList: true });
-  }
-  publish();
-
-  if (!api || !api.storage || !api.storage.local) return;
-
-  function loaded(values) {
-    // A storage event received during the initial read is newer than its snapshot.
-    if (changed) return;
-    enabled = !values || values.vxpModSizeColors !== false;
-    publish();
-  }
-
-  try {
-    api.storage.onChanged.addListener(function (changes, area) {
-      if (area !== 'local' || !Object.prototype.hasOwnProperty.call(changes, 'vxpModSizeColors')) return;
-      changed = true;
-      enabled = changes.vxpModSizeColors.newValue !== false;
-      publish();
-    });
-    if (useBrowser) {
-      Promise.resolve(api.storage.local.get({ vxpModSizeColors: true })).then(loaded, function () {});
-    } else {
-      api.storage.local.get({ vxpModSizeColors: true }, function (values) {
-        if (api.runtime && api.runtime.lastError) return;
-        loaded(values);
-      });
-    }
-  } catch (_) {
-    // Keep the default if storage is unavailable (for example after an extension reload).
   }
 })();

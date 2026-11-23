@@ -32,7 +32,20 @@ function setup() {
     },
   };
   const room = { roomId: 'room', status: 'lobby', lobbyPack: { packId: 'one' } };
-  const window = { __VXP__: { settings: { lang: 'auto' } } };
+  const writes = [];
+  let hydrate;
+  const preferences = new Promise((resolve) => { hydrate = resolve; });
+  const window = { __VXP__: {
+    settings: { lang: 'auto' },
+    storage: {
+      preference(key) { assert.equal(key, 'vxpLobbySettings'); return preferences; },
+      request(op, args) {
+        assert.equal(op, 'settings.set');
+        writes.push(JSON.parse(JSON.stringify(args)));
+        return Promise.resolve();
+      },
+    },
+  } };
   const document = {
     documentElement: { lang: 'en' },
     addEventListener(type, listener) { assert.equal(type, 'click'); click = listener; },
@@ -42,16 +55,19 @@ function setup() {
     qsa: () => [button], currentRoom: room,
     tr: (ru, en) => window.__VXP__.settings.lang === 'ru' ? ru : en,
     setTimeout: () => 1, clearTimeout() {}, queueMicrotask() {},
+    setInterval() {},
   });
   const source = fs.readFileSync(path.join(__dirname, '../src/vxp-lobby.js'), 'utf8');
   const start = source.indexOf('    let readyAttempt = null;');
-  const end = source.indexOf('    const SETTINGS_KEY', start);
-  assert.ok(start !== -1 && end > start);
-  const statusStart = source.indexOf('    let installStatusKey');
-  const statusEnd = source.indexOf('    // Установка и удаление', statusStart);
-  vm.runInContext(source.slice(start, end) + source.slice(statusStart, statusEnd) + '\nthis.controls = { syncReadyButtons, finish: () => finishReadyAttempt(readyAttempt), status: (value) => { installStatus = value; syncReadyButtons(); } };', context);
+  const end = source.indexOf('    const roomSettingControls =', start);
+  assert.ok(start !== -1 && end > start, 'Ready/settings source boundaries must exist');
+  vm.runInContext(source.slice(start, end) + '\nthis.controls = { syncReadyButtons, loadSettings, saveSettings, finish: () => finishReadyAttempt(readyAttempt), status: (value) => { installStatus = value; syncReadyButtons(); } };', context);
   return {
     button, classes, attributes, styles, room, window, document,
+    writes,
+    async hydrate(values) { hydrate(values); await preferences; },
+    loadSettings: () => JSON.parse(JSON.stringify(context.controls.loadSettings())),
+    saveSettings: context.controls.saveSettings,
     sync: context.controls.syncReadyButtons,
     finish: context.controls.finish,
     status: context.controls.status,
@@ -63,6 +79,28 @@ function setup() {
     },
   };
 }
+
+test('Lobby preferences hydrate from extension storage and subsequent edits persist there', async () => {
+  const env = setup();
+  assert.deepEqual(env.loadSettings(), {});
+  await env.hydrate({ mode: 'Classic', playerLimit: '8', reRecords: false });
+  assert.deepEqual(env.loadSettings(), { mode: 'Classic', playerLimit: '8', reRecords: false });
+  assert.deepEqual(env.writes, []);
+  env.saveSettings({ ...env.loadSettings(), reRecords: true });
+  assert.deepEqual(env.writes, [{ vxpLobbySettings: { mode: 'Classic', playerLimit: '8', reRecords: true } }]);
+});
+
+test('Edits before extension hydration override its snapshot without losing untouched preferences', async () => {
+  const env = setup();
+  env.saveSettings({ playerLimit: '6' });
+  env.saveSettings({ ...env.loadSettings(), reRecords: false });
+  assert.deepEqual(env.loadSettings(), { playerLimit: '6', reRecords: false });
+  assert.deepEqual(env.writes, []);
+  await env.hydrate({ mode: 'Classic', playerLimit: '8', reRecords: true });
+  const expected = { mode: 'Classic', playerLimit: '6', reRecords: false };
+  assert.deepEqual(env.loadSettings(), expected);
+  assert.deepEqual(env.writes, [{ vxpLobbySettings: expected }]);
+});
 
 test('Ready labels follow the site in Auto and respect explicit mod language', () => {
   const env = setup();

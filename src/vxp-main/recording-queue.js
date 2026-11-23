@@ -313,7 +313,7 @@
     const sel = h('select', { class: 'vxp-select', title: tr('Язык интерфейса мода', 'Mod interface language') },
       [['auto', tr('Авто', 'Auto')], ['ru', 'Русский'], ['en', 'English']].map(([v, t]) => h('option', { value: v }, t)));
     sel.value = settings.lang;
-    sel.addEventListener('change', () => { settings.lang = sel.value; saveSettings(); relocalize(); });
+    sel.addEventListener('change', () => { settings.lang = sel.value; saveSettings(); relocalize(); emit('language'); });
     return h('label', { class: 'vxp-inline' }, h('span', null, '🌐 ' + tr('Язык', 'Language')), sel);
   }
   /** Пересобрать интерфейс на новом языке. */

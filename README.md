@@ -76,7 +76,7 @@ Voxalike+OrdaxEd развивает Voxalike+ 1.3.0 и добавляет:
 
 Скачайте файлы со страницы [Releases](https://github.com/TheRose20/voxalike-plus-ordaxEd/releases/latest).
 
-### Chrome, Edge, Яндекс Браузер, Opera, Brave
+### Chrome / Chromium 111+: Edge, Яндекс Браузер, Opera, Brave
 1. Распакуйте `voxalike-plus-ordaxed-chrome-vX.Y.Z.zip` в постоянную папку.
 2. Откройте `chrome://extensions` (Яндекс: `browser://extensions`, Edge: `edge://extensions`).
 3. Включите **«Режим разработчика»** → **«Загрузить распакованное расширение»** → выберите папку.
@@ -89,11 +89,15 @@ Voxalike+OrdaxEd развивает Voxalike+ 1.3.0 и добавляет:
 > Сборка **не подписана**: в обычном Firefox она ставится только временно (до перезапуска браузера). Для постоянной установки нужна Developer Edition / Nightly / ESR с `xpinstall.signatures.required = false` либо своя подпись через addons.mozilla.org.
 > В Firefox нет доступа к папке для фонов — картинки добавляются кнопкой, всё остальное работает так же.
 
-### Юзерскрипт (Tampermonkey / Violentmonkey)
-Установите `voxalike-plus-ordaxed.user.js` — это те же модули в одном файле. Подходит для браузеров, где расширение поставить нельзя.
 
 ### Обновление
-Расширение, установленное из папки, не обновляется само. Нажмите на значок Voxalike+ → **«🔄 Проверить обновления»**: окно сравнит вашу версию с последним релизом на GitHub и даст ссылку. Скачайте архив, **замените файлы в папке расширения** и нажмите **«↻ Перезагрузить расширение»** (затем обновите вкладку voxalike.com). Единственный сетевой запрос мода вне игры — этот GET к `api.github.com`, и только по вашему нажатию. Юзерскрипт обновляется средствами Tampermonkey/Violentmonkey.
+Расширение, установленное из папки, не обновляется само. Нажмите на значок Voxalike+ → **«Описание» → «Проверить обновления»**: окно сравнит вашу версию с последним релизом на GitHub и даст ссылку. Скачайте архив, **замените файлы в папке расширения** и нажмите **«Перезагрузить расширение»** (затем обновите вкладку voxalike.com). Единственный сетевой запрос мода вне игры — этот GET к `api.github.com`, и только по вашему нажатию.
+
+### Настройки и резервная копия
+- В окне расширения: **«Настройки»** — язык, тема, цвета размеров модов, галерея фонов и оформление; изменения общие с модом и применяются на открытых страницах Voxalike. **«Описание»** — информация и обновления.
+- Настройки хранятся в `storage.local` расширения, изображения и превью — в IndexedDB расширения через фоновый хост, не в хранилище сайта. Старые настройки и фоны с сайта **не переносятся**.
+- Данные сохраняются при обновлении с **тем же ID**; удаление расширения удаляет его данные. Новые ID: Chromium — `ngieooojhcehbfhpancjbdenjmhffple` (закреплён публичным ключом манифеста), Firefox — `voxalike-plus-ordaxed-storage@ordax.community`. Переход со старого ID — новая установка с чистыми настройками, не обновление прежнего хранилища.
+- **«Резервная копия» → «Экспортировать» / «Импортировать»**: локальный JSON с настройками и всеми изображениями. Записи и привязки фоновых папок не входят. Импорт заменяет настройки и добавляет изображения, не удаляя текущие. Перед удалением расширения сохраните копию; её можно импортировать в новую установку.
 
 ## Что мод делает и чего не делает
 
@@ -102,7 +106,7 @@ Voxalike+OrdaxEd развивает Voxalike+ 1.3.0 и добавляет:
 | Добавляет интерфейс на страницу voxalike.com в вашем браузере | Не работает на других сайтах (только `voxalike.com`) |
 | Обрабатывает звук **локально**, у вас в браузере | Не отправляет данные третьим лицам, нет аналитики и трекеров |
 | Отправляет ваши реплики **на сервер игры теми же запросами**, что и сама игра | Не подменяет и не взламывает сервер, не обходит ограничения игры |
-| Хранит настройки в `localStorage` сайта | Не запрашивает дополнительных разрешений браузера |
+| Хранит настройки и фоны локально в расширении | Не синхронизирует их с облаком; использует разрешение `storage` |
 
 Код открыт: основной модуль — [`src/vxp-main/`](src/vxp-main/), остальное — модули `src/vxp-*.js` и нейросетевые модели в `src/models/`. Всё можно прочитать и проверить перед установкой.
 
@@ -110,6 +114,7 @@ Voxalike+OrdaxEd развивает Voxalike+ 1.3.0 и добавляет:
 - Очередь заранее записанных реплик сохраняется в браузере (IndexedDB) и переживает перезагрузку страницы, но не очищайте данные сайта, пока реплики не уйдут.
 - Запись заранее — в режиме «Совместно» с распределением «По очереди» или «Выбор роли».
 - Реплики, отправленные модом заранее, приходят без игровой оценки (баллов).
+- Изменения интеграции требуют ручной проверки в живом браузере на Voxalike; сборка не заменяет этот тест.
 - Мод опирается на внутреннюю структуру сайта: после обновлений игры часть функций может перестать работать. Сама игра при этом продолжит работать — достаточно отключить мод.
 
 ## Идеи и ошибки — через тикеты
@@ -120,14 +125,15 @@ Voxalike+OrdaxEd развивает Voxalike+ 1.3.0 и добавляет:
 
 ## Сборка из исходников
 ```bash
-./build.sh   # нужен Node.js и zip → dist/: Chrome .zip, Firefox .xpi, юзерскрипт .user.js; плюс папка extension-build/
+./build.sh   # нужны Node.js и zip → dist/: Chrome .zip, Firefox .xpi; плюс папка extension-build/
 ```
 ```
 src/vxp-main/                   — основной модуль, разделённый на исходные фрагменты
 scripts/build-main.js             — склеивает их в vxp-main.js при сборке
 src/vxp-bg.js, vxp-fx.js, vxp-room.js — фоны, эффектор, удаление эха комнаты
 src/vxp-denoise.src.js          — нейросетевой шумодав (модели из src/models/*.wasm подставляются при сборке)
-extension/manifest.json         — манифест Chrome (MV3)
+src/vxp-storage-host.js         — фоновый хост хранилища расширения
+extension/manifest.json         — манифест Chromium 111+ (MV3, service worker); Firefox 128+ генерируется с background scripts
 ```
 Подробнее — в [DEV.md](DEV.md).
 
@@ -158,7 +164,9 @@ extension/manifest.json         — манифест Chrome (MV3)
 
 **Update:** click the Voxalike+ icon → *Check for updates* (one request to `api.github.com`, only on click), replace the files in the extension folder, then *Reload extension*.
 
-**Install:** download from [Releases](https://github.com/TheRose20/voxalike-plus-ordaxEd/releases/latest). Chrome/Edge/Brave/Opera/Yandex: unzip `voxalike-plus-ordaxed-chrome-vX.Y.Z.zip` → `chrome://extensions` → Developer mode → *Load unpacked*. Firefox 128+: `.xpi` (unsigned — load temporarily via `about:debugging`). Any browser: the `.user.js` userscript (Tampermonkey / Violentmonkey).
+**Install:** download from [Releases](https://github.com/TheRose20/voxalike-plus-ordaxEd/releases/latest). Chromium 111+ (Chrome/Edge/Brave/Opera/Yandex): unzip `voxalike-plus-ordaxed-chrome-vX.Y.Z.zip` → `chrome://extensions` → Developer mode → *Load unpacked*. Firefox 128+: `.xpi` (unsigned — load temporarily via `about:debugging`).
+
+**Settings & backup:** the popup shares settings with the mod. Preferences use extension `storage.local`; images use extension IndexedDB via the background host. No old-site migration. Same-ID updates retain data; uninstalling loses it. The new Chromium ID is `ngieooojhcehbfhpancjbdenjmhffple`; Firefox: `voxalike-plus-ordaxed-storage@ordax.community`. Switching IDs starts with clean settings. Export/import a local JSON backup in the popup (settings and images, not recordings or folder bindings). Import replaces settings and adds images without deleting existing ones.
 
 **Not affiliated with or endorsed by the Voxalike developers. Provided “as is”, without warranty of any kind (including security) — use at your own risk** (see [DISCLAIMER.md](DISCLAIMER.md)).
 
