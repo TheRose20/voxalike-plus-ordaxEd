@@ -247,8 +247,16 @@
     submitBusy = true; q.status = 'sending'; emit('queue');
     try {
       const up = prepareUpload(renderModel(q.model), q.model.sr);
+      // Очки считает сайт по признакам звука; без /api/score у реплики нет оценки.
+      let score = null;
+      try {
+        const pk = app.pack(), cl = pk && pk.clips.find((c) => c.id === a.clipId);
+        const rd = cl ? await decodeBlob(cl.audioFile || cl.audioUrl) : null;
+        if (rd) score = await vxScoreTake(a, up, { samples: rd.samples, sampleRate: rd.sampleRate });
+      } catch (e) { console.warn('[Voxalike+OrdaxEd] score', e); }
       const meta = {
         roomCode: r.roomCode, playerToken: room.token, assignmentIndex: i, clipId: a.clipId,
+        ...(score ? { score } : {}),
         turnKey: JSON.stringify([g.startedAt, i, a.clipId, a.playerId, g.lastRedoAt ?? '']), stage: 'final',
       };
       const fd = new FormData();
@@ -257,7 +265,8 @@
       const res = await window.fetch('/api/rooms/audio', { method: 'POST', headers: { 'x-voxalike-request-id': crypto.randomUUID() }, body: fd });
       if (!res.ok) { let msg = res.statusText; try { msg = (await res.json()).error || msg; } catch {} throw new Error(msg); }
       q.status = 'sent'; persistDel(qKey(g, i));
-      toast(tr('✓ Реплика #' + (i + 1) + ' отправлена автоматически', '✓ Line #' + (i + 1) + ' sent automatically'));
+      if (score) toast(tr('✓ Реплика #' + (i + 1) + ' отправлена автоматически, очки: ' + score.total, '✓ Line #' + (i + 1) + ' sent automatically, score: ' + score.total));
+      else toast(tr('Реплика #' + (i + 1) + ' отправлена без очков: сайт не принял оценку', 'Line #' + (i + 1) + ' sent without a score: the site did not accept it'), 'err');
     } catch (e) {
       q.status = 'ready'; q.error = e.message;
       toast(tr('Не удалось отправить #', 'Failed to send #') + (i + 1) + ': ' + e.message, 'err');

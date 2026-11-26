@@ -20,6 +20,7 @@ const files = [
   'smart-align.js',
   'air-distance.js',
   'choir.js',
+  'score-features.js',
   'game-audio.js',
   'track-editor.js',
   'ui-controls.js',
