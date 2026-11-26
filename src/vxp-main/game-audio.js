@@ -197,7 +197,12 @@
         if (j && j.playerToken) { room.token = j.playerToken; if (j.roomCode) room.code = j.roomCode; }
       } catch {}
     }
+    let roundReq = null;
+    if (url.includes('/api/round/start')) {
+      try { const j = JSON.parse(init && init.body); if (j && j.localClip) roundReq = { sessionId: j.sessionId, lc: j.localClip }; } catch {}
+    }
     const res = await origFetch.apply(this, arguments);
+    if (roundReq && res.ok) res.clone().json().then((d) => vxScRoundSeen(roundReq, d)).catch(() => {});
     if (isRooms && res.ok && !url.includes('/public')) res.clone().json().then(ingestRoom).catch(() => {});
     return res;
   };
