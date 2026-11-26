@@ -195,6 +195,7 @@
         if (typeof b === 'string') j = JSON.parse(b);
         else if (typeof FormData !== 'undefined' && b instanceof FormData && b.get('metadata')) j = JSON.parse(b.get('metadata'));
         if (j && j.playerToken) { room.token = j.playerToken; if (j.roomCode) room.code = j.roomCode; }
+        if (j && j.sessionId) vxScSetSession(j.sessionId);
       } catch {}
     }
     let roundReq = null;
