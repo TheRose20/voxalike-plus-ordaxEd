@@ -146,6 +146,11 @@
   /* Раунды: сайт сам вызывает /api/round/start, когда реплика становится «моей». Запоминаем ответ по названию и подписи реплики. */
   const vxScRounds = new Map();
   let vxScSession = null;
+  let vxScWhy = '';
+  const vxScFail = (why) => { vxScWhy = why; return null; };
+  const vxScWhyNot = (why) => { vxScWhy = why; };
+  const vxScWhyText = () => vxScWhy || 'причина неизвестна';
+  const vxScSetSession = (id) => { if (id && typeof id === 'string') vxScSession = id; };
   const vxScKey = (title, caption) => String(title || '') + '\u0001' + String(caption || '');
   function vxScRoundSeen(req, res) {
     if (!req || !req.lc || !res || !res.roundId || !res.roundToken) return;
@@ -161,12 +166,12 @@
   });
   /** Свежий раунд для реплики (если сайт ещё не открыл его или он просрочен). */
   async function vxScNewRound(a, refFeatures) {
-    if (!vxScSession) return null;
+    if (!vxScSession) return vxScFail('нет номера сессии сайта');
     const lc = { title: a.title, caption: a.caption, duration: refFeatures.duration };
     const res = await vxScPost('/api/round/start', { sessionId: vxScSession, packId: 'local', localClip: lc });
-    if (!res.ok) return null;
+    if (!res.ok) return vxScFail('сайт не открыл раунд (код ' + res.status + ')');
     const d = await res.json();
-    if (!d || !d.roundId || !d.roundToken) return null;
+    if (!d || !d.roundId || !d.roundToken) return vxScFail('сайт не выдал раунд');
     const rd = { sessionId: vxScSession, roundId: d.roundId, roundToken: d.roundToken, expiresAt: Date.parse(d.expiresAt) || 0 };
     vxScRounds.set(vxScKey(a.title, a.caption), rd);
     return rd;
@@ -174,14 +179,15 @@
   /** Очки для реплики a (assignment с title/caption) по готовому звуку up = {samples, sampleRate} и звуку оригинала ref = {samples, sampleRate}.
    *  null — нет раунда/оригинала или сайт отказал. */
   async function vxScoreTake(a, up, ref) {
-    if (!a || !ref || !ref.samples) return null;
+    vxScWhy = '';
+    if (!a || !ref || !ref.samples) return vxScFail('нет звука оригинала');
     const refFeatures = vxScRefFeatures(ref.samples, ref.sampleRate);
     const playerFeatures = vxScFeatures(up.samples, up.sampleRate);
     const send = async (rd) => {
       const res = await vxScPost('/api/score', { sessionId: rd.sessionId, roundId: rd.roundId, roundToken: rd.roundToken, playerFeatures, localReferenceFeatures: refFeatures });
-      if (!res.ok) return null;
+      if (!res.ok) return vxScFail('сайт отклонил оценку (код ' + res.status + ')');
       const j = await res.json();
-      return j && typeof j.total === 'number' ? j : null;
+      return j && typeof j.total === 'number' ? j : vxScFail('сайт вернул оценку без очков');
     };
     let rd = vxScRounds.get(vxScKey(a.title, a.caption));
     if (rd && !(rd.expiresAt && Date.now() > rd.expiresAt - 5000)) { const j = await send(rd); if (j) return j; }

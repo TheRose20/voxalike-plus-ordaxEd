@@ -253,7 +253,8 @@
         const pk = app.pack(), cl = pk && pk.clips.find((c) => c.id === a.clipId);
         const rd = cl ? await decodeBlob(cl.audioFile || cl.audioUrl) : null;
         if (rd) score = await vxScoreTake(a, up, { samples: rd.samples, sampleRate: rd.sampleRate });
-      } catch (e) { console.warn('[Voxalike+OrdaxEd] score', e); }
+        else vxScWhyNot(pk ? 'клип не найден в моде' : 'мод с клипами не загружен на странице');
+      } catch (e) { vxScWhyNot('ошибка: ' + (e && e.message)); console.warn('[Voxalike+OrdaxEd] score', e); }
       const meta = {
         roomCode: r.roomCode, playerToken: room.token, assignmentIndex: i, clipId: a.clipId,
         ...(score ? { score } : {}),
@@ -266,7 +267,7 @@
       if (!res.ok) { let msg = res.statusText; try { msg = (await res.json()).error || msg; } catch {} throw new Error(msg); }
       q.status = 'sent'; persistDel(qKey(g, i));
       if (score) toast(tr('✓ Реплика #' + (i + 1) + ' отправлена автоматически, очки: ' + score.total, '✓ Line #' + (i + 1) + ' sent automatically, score: ' + score.total));
-      else toast(tr('Реплика #' + (i + 1) + ' отправлена без очков: сайт не принял оценку', 'Line #' + (i + 1) + ' sent without a score: the site did not accept it'), 'err');
+      else { const why = vxScWhyText(); console.warn('[Voxalike+OrdaxEd] без очков: ' + why); toast(tr('Реплика #' + (i + 1) + ' отправлена без очков: ' + why, 'Line #' + (i + 1) + ' sent without a score: ' + why), 'err'); }
     } catch (e) {
       q.status = 'ready'; q.error = e.message;
       toast(tr('Не удалось отправить #', 'Failed to send #') + (i + 1) + ': ' + e.message, 'err');
