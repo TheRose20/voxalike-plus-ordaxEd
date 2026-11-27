@@ -28,6 +28,7 @@ const files = [
   'main-panel.js',
   'fx-studio.js',
   'recording-studio.js',
+  'results-top.js',
   'player-stats-api.js',
 ];
 const missing = files.filter((name) => !fs.existsSync(path.join(sourceDir, name)));
