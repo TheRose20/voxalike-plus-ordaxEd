@@ -5,6 +5,7 @@
      Данные берём из состояния комнаты (game.takes: playerId, playerName, scoreTotal), ничего не запрашиваем. */
   (() => {
     const ANCHOR = /back to room|вернуться в комнату|раунд завершён|раунд завершен|round (?:complete|finished)/i;
+    const TOP_MAX = 32;                  // максимум строк в таблице
     const NEED_LEFT = 230;               // сколько места слева нужно, иначе таблицу не показываем
     let box = null, sig = '';
 
@@ -34,7 +35,8 @@
         by.set(t.playerId, e);
       }
       return [...by.values()].map((e) => ({ ...e, avg: e.sum / e.n }))
-        .sort((a, b) => b.avg - a.avg || b.n - a.n || String(a.name).localeCompare(String(b.name)));
+        .sort((a, b) => b.avg - a.avg || b.n - a.n || String(a.name).localeCompare(String(b.name)))
+        .slice(0, TOP_MAX);
     }
 
     function build(rows) {
