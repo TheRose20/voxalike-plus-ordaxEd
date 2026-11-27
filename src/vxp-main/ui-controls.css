@@ -3,6 +3,7 @@
 .vxp-toasts,
 .vxp-count,
 .vxp-fxs,
+.vxp-toptable,
 .in-game-room-chat {
     --vtr: #2b2b33;
     --vtr2: #1d1d23;
@@ -1469,3 +1470,16 @@ canvas.vxp-eqcv {
 @media (max-width:1260px){.vxp-sidebrand{display:none}}
 
 .vxp-k4{grid-template-columns:repeat(4,1fr)}
+
+/* Топ игроков на экране итогов */
+.vxp-toptable{position:fixed;z-index:2147483000;box-sizing:border-box;padding:12px 12px 10px;max-height:calc(100vh - 24px);overflow:auto;color:var(--vt);font-family:inherit;font-size:13px;line-height:1.3;background:radial-gradient(90% 40% at 0 0,rgba(var(--va3),.08),transparent 60%),var(--vcard);border:1px solid var(--vl2);border-top:2px solid var(--va);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.vxp-top-title{font-weight:800;font-size:14px;letter-spacing:.02em}
+.vxp-top-sub{color:var(--vd);font-size:11px;margin:1px 0 8px}
+.vxp-top-row{display:grid;grid-template-columns:18px 22px minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:5px 6px;margin-top:3px;border:1px solid var(--vl);border-radius:9px;background:var(--v1)}
+.vxp-top-row.me{border-color:var(--va);background:rgba(var(--va3),.12)}
+.vxp-top-rank{font-weight:800;color:var(--vd);text-align:center}
+.vxp-top-row.p1 .vxp-top-rank{color:#ffd24a}.vxp-top-row.p2 .vxp-top-rank{color:#cfd6df}.vxp-top-row.p3 .vxp-top-rank{color:#d9904f}
+.vxp-top-ava{width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--v3)}
+.vxp-top-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vxp-top-avg{font-weight:800;color:var(--vw)}
+.vxp-top-n{color:var(--vd);font-size:11px}
