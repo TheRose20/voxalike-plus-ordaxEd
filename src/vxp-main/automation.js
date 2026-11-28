@@ -15,6 +15,7 @@
     { id: 'denoise', ru: 'Шумодав', en: 'Noise reduction', min: 0, max: 100, q: 25, dec: 0, unit: ['%', '%'], get: (p) => p.denoise || 0, set: (p, v) => { p.denoise = v; } },
     { id: 'smix', ru: 'Реверберация: смешивание', en: 'Reverb: mix', min: 0, max: 100, q: 25, dec: 0, unit: ['%', '%'], get: (p) => (p.space && p.space.mix) || 0, set: vxAutoSet('space', (o, v) => { o.mix = v; if (!o.type) o.type = 'room'; }) },
     { id: 'vmix', ru: 'ORDAX FX: эффект (микс)', en: 'ORDAX FX: wet mix', min: 0, max: 100, q: 25, dec: 0, unit: ['%', '%'], on: (p) => !!(p.vox && p.vox.on), get: (p) => (p.vox && p.vox.mix != null ? p.vox.mix : 100), set: vxAutoSet('vox', (o, v) => { o.mix = v; }) },
+    { id: 'emix', ru: 'Эквалайзер: смешивание', en: 'Equalizer: mix', min: 0, max: 100, q: 25, dec: 0, unit: ['%', '%'], on: (p) => !p.proOff && !!(p.eq && p.eq.some((b) => b.on)), get: (p) => (p.eqMix != null ? p.eqMix : 100), set: (p, v) => { p.eqMix = v; } },
     { id: 'ssize', ru: 'Реверберация: размер', en: 'Reverb: size', min: 0, max: 100, q: 25, dec: 0, unit: ['%', '%'], get: (p) => (p.space && p.space.size != null ? p.space.size : 50), set: vxAutoSet('space', (o, v) => { o.size = v; if (!o.type) o.type = 'room'; }) },
     { id: 'air', ru: 'Воздух', en: 'Air', min: 0, max: 100, q: 25, dec: 0, unit: ['%', '%'], get: (p) => p.air || 0, set: (p, v) => { p.air = v; } },
     { id: 'dist', ru: 'Расстояние', en: 'Distance', min: 0, max: 100, q: 25, dec: 0, unit: ['%', '%'], get: (p) => p.dist || 0, set: (p, v) => { p.dist = v; } },
@@ -26,7 +27,7 @@
     { id: 'dsamt', ru: 'Де-эссер: подавление', en: 'De-esser: reduction', min: 0, max: 18, q: 3, dec: 1, unit: ['дБ', 'dB'], on: (p) => !!(p.deess && p.deess.on), get: (p) => (p.deess && p.deess.amt != null ? p.deess.amt : 6), set: vxAutoSet('deess', (o, v) => { o.amt = v; }) },
   ];
   /* Для каких параметров в продвинутом режиме доступны кривые. Остальные описаны и считаются, их можно включить, добавив id сюда. */
-  const VX_AUTO_ENABLED = ['smix', 'vmix'];
+  const VX_AUTO_ENABLED = ['smix', 'vmix', 'emix'];
   const VX_AUTO = VX_AUTO_ALL.filter((d) => VX_AUTO_ENABLED.includes(d.id));
   const vxAutoDef = (id) => VX_AUTO.find((d) => d.id === id) || null;
   const vxAutoPts = (p, id) => (p && p.auto && Array.isArray(p.auto[id]) ? p.auto[id] : null);

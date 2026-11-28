@@ -637,7 +637,10 @@ registerProcessor('vxp-nr',VxpNRProc);`;
     /* 2. коррекция и динамика */
     const trc = {};
     const pro = !p.proOff;   // общий выключатель эквалайзера и динамики
-    if (pro && p.eq && p.eq.some((b) => b.on)) x = applyEq(x, m.sr, p.eq);
+    if (pro && p.eq && p.eq.some((b) => b.on)) {
+      const x0 = x; x = applyEq(x, m.sr, p.eq);
+      if (p.eqMix != null && p.eqMix < 100) { const k = Math.max(0, p.eqMix) / 100, n = Math.min(x.length, x0.length), y = new Float32Array(x.length); for (let i = 0; i < n; i++) y[i] = x0[i] + (x[i] - x0[i]) * k; x = y; }   // кривая «Эквалайзер: смешивание»
+    }
     if (pro && p.deess && p.deess.on) { const r = deEss(x, m.sr, p.deess); x = r.y; trc.deess = r.gr; }
     if (pro && p.comp && p.comp.on) { const r = compress(x, m.sr, p.comp); x = r.y; trc.comp = r.gr; }
     if (p.air && !p.dxOff) x = vxAir(x, m.sr, p.air);   // «воздух»: после динамики, до творческих эффектов
