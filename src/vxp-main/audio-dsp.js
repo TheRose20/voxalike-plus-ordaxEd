@@ -538,7 +538,7 @@ registerProcessor('vxp-nr',VxpNRProc);`;
   //           segs:[{id, a, b, pos}] — куски base[a..b), стоящие на таймлайне с позиции pos (сек) }
   const FX_KEYS = ['pitch', 'gain', 'lowcut', 'speed', 'underwater', 'echo', 'space', 'denoise', 'eq', 'comp', 'deess', 'lim', 'vox', 'nn', 'room', 'proOff', 'air', 'dist', 'dxOff', 'choir'];
   const defaultParams = () => ({ offset: 0, ...cloneJ(settings.fx) });
-  const isDefaultParams = (p) => !p.offset && !p.pitch && !p.gain && !p.level && !p.lowcut && (p.speed || 1) === 1 && !p.underwater && !p.echo && !(p.space && p.space.mix) && !p.denoise && !(p.vox && p.vox.on) && !(p.room && p.room.on) && !chainOn(p);
+  const isDefaultParams = (p) => !vxAutoAny(p) && !p.offset && !p.pitch && !p.gain && !p.level && !p.lowcut && (p.speed || 1) === 1 && !p.underwater && !p.echo && !(p.space && p.space.mix) && !p.denoise && !(p.vox && p.vox.on) && !(p.room && p.room.on) && !chainOn(p);
   let segSeq = 1;
   const segSig = (m) => JSON.stringify(m.segs.map((s) => [s.a, s.b, +s.pos.toFixed(5), s.fx || 0]));
   function initSegs(m) {
@@ -617,10 +617,16 @@ registerProcessor('vxp-nr',VxpNRProc);`;
     return denoiseTrack(x, sr, strength);
   }
   /** Цепочка до громкости: чистка → коррекция → динамика → творческие эффекты → пространство. Кэшируется отдельно, чтобы выравнивание могло мерить уже обработанный звук. */
-  function renderPre(m) {
+  function preKey(m) {
     const p = m.params;
-    const { gain: _g, level: _l, lim: _lim, ...pp } = p;
-    const key = segSig({ segs: ensureSegs(m) }) + JSON.stringify(pp) + (p.denoise ? JSON.stringify((settings.nrProf || {}).p ? settings.nrProf.p[3] : 0) + (nnReady(p.nn) ? 'N' : '') : '') + m.outLen + '|' + m.base.length;
+    const { gain: _g, level: _l, lim: _lim, auto: _a, ...pp } = p;
+    return segSig({ segs: ensureSegs(m) }) + JSON.stringify(pp) + (p.denoise ? JSON.stringify((settings.nrProf || {}).p ? settings.nrProf.p[3] : 0) + (nnReady(p.nn) ? 'N' : '') : '') + m.outLen + '|' + m.base.length;
+  }
+  /** Цепочка до громкости; кривые продвинутого режима (automation.js) подмешиваются поверх. */
+  function renderPre(m) { return vxAutoPre(m, renderPreStatic); }
+  function renderPreStatic(m) {
+    const p = m.params;
+    const key = preKey(m);
     if (m._pk === key && m._pre) return m._pre;
     let x = assemble(m, 0, m.outLen);
     /* 1. чистка */
@@ -647,11 +653,16 @@ registerProcessor('vxp-nr',VxpNRProc);`;
   }
   function renderModel(m) {
     const p = m.params, pre = renderPre(m);
-    const key = m._pk + '|' + (p.gain || 0) + '|' + (p.level || 0) + '|' + JSON.stringify(p.lim || null) + '|' + (p.proOff ? 1 : 0) + '|' + (settings.clipGuard === false ? 0 : 1);
+    const key = m._pk + '|' + (vxAutoPts(p, 'gain') ? JSON.stringify(vxAutoPts(p, 'gain')) : (p.gain || 0)) + '|' + JSON.stringify(vxAutoIds(p).map((id) => p.auto[id])) + '|' + (p.level || 0) + '|' + JSON.stringify(p.lim || null) + '|' + (p.proOff ? 1 : 0) + '|' + (settings.clipGuard === false ? 0 : 1);
     if (m._rk === key && m._r) return m._r;
     let x = pre;
     /* 4. громкость, лимитер, страховка */
-    if (p.gain || p.level) { const g = dbToLin((p.gain || 0) + (p.level || 0)); x = new Float32Array(x); for (let i = 0; i < x.length; i++) x[i] *= g; }
+    const gdb = vxAutoGainDb(m, x.length);
+    if (gdb || p.gain || p.level) {
+      const lvl = p.level || 0, g = dbToLin((p.gain || 0) + lvl);
+      x = new Float32Array(x);
+      if (gdb) for (let i = 0; i < x.length; i++) x[i] *= dbToLin(gdb[i] + lvl); else for (let i = 0; i < x.length; i++) x[i] *= g;
+    }
     const trc = Object.assign({}, m._trPre);
     if (!p.proOff && p.lim && p.lim.on) { const r = limiter(x, m.sr, p.lim); x = r.y; trc.lim = r.gr; }
     const pk = peakOf(x);

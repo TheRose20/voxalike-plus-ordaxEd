@@ -80,6 +80,10 @@
         onPlay: () => this.playMine(true),
       });
       this.editor.canvas.classList.add('big');
+      /* продвинутый режим: окно с кривыми эффектов между дорожкой и панелью кнопок */
+      this.autoPanel = vxAutoPanel(this);
+      this.editor.root.insertBefore(this.autoPanel.el, this.editor.toolbar);
+      { const ed = this.editor, d0 = ed.draw.bind(ed); ed.draw = () => { d0(); this.autoPanel.draw(); }; }
       
       this.btnRecord = h('button', { class: 'vxp-recbtn', title: tr('Запись / стоп (клавиша R)', 'Record / stop (R key)'), type: 'button', 'aria-label': tr('Записать', 'Record'), onclick: () => this.doRecord(false) }, (() => { const NS = 'http://www.w3.org/2000/svg', s = this.doc.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 48 48'); s.setAttribute('width', '100%'); s.setAttribute('height', '100%'); s.innerHTML = '<circle cx="24" cy="24" r="21" fill="none" stroke="#ee4452" stroke-width="3"/><circle class="d" cx="24" cy="24" r="14" fill="#ee4452"/><rect class="q" x="16" y="16" width="16" height="16" rx="4" fill="#ee4452"/>'; return s; })());
       this.recLbl = h('b', { class: 'vxp-reclbl-t' }, tr('Записать', 'Record'));
@@ -191,6 +195,7 @@
       this.fxDraw = h('aside', { class: 'vxp-fxdraw' + (settings.studioFxOpen ? ' open' : ''), 'aria-label': 'ORDAX FX' }, this.fxTab,
         h('div', { class: 'vxp-fxin' },
           h('div', { class: 'vxp-fxdh' }, h('b', null, tr('ИНСТРУМЕНТЫ', 'TOOLS')), h('button', { class: 'vxp-btn small', type: 'button', onclick: () => this.toggleFxDrawer(false) }, '✕')),
+          h('div', { class: 'vxp-fxds' }, checkbox({ label: tr('Продвинутый режим', 'Advanced mode'), get: () => !!settings.advMode, set: (v) => { settings.advMode = v; saveSettings(); this.autoPanel.sync(); }, title: tr('Под дорожкой появляется окно с кривыми эффектов во времени', 'Shows a window with effect curves over time under the track') })),
           h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Эквалайзер и динамика', 'EQ and dynamics'))), fx.pro),
           h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Эффектор голоса', 'Voice effector'))), fx.effector),
           h('div', { class: 'vxp-fxds' }, h('div', { class: 'vxp-title' }, h('span', null, tr('Хор', 'Choir'))), fx.choir),
@@ -336,7 +341,7 @@
       const done = mine.filter((a) => ['sent', 'ready'].includes(lineStatus(g, a))).length;
       this.kicker.textContent = done + ' / ' + mine.length;
     }
-    refreshEditor() { this.editor.set(this.ref, this.model); this.updateButtons(); this.updateLoud && this.updateLoud(); }
+    refreshEditor() { this.editor.set(this.ref, this.model); this.autoPanel && this.autoPanel.sync(); this.updateButtons(); this.updateLoud && this.updateLoud(); }
     async select(index) {
       const g = room.state && room.state.game; if (!g || index == null) return;
       if (this.dirty && this.model) this.save(false);

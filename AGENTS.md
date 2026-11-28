@@ -35,6 +35,8 @@ src/
     choir.js                  «Хор» (толпа): doubles with own delay/pitch/timbre/drift, controlled by Spread
     air-distance.js           «Воздух» (high shelf + exciter) and «Расстояние» (HF/bass loss, early reflections, room) DSP
     score-features.js         Site score features (same algorithm as the site), /api/score + round tracking for studio auto-submit
+    automation.js             Advanced mode: per-take effect curves over time (params.auto), blended from pre-rendered parameter levels; VX_AUTO_ENABLED lists active params
+    automation-ui.js          Advanced mode window under the track (ghost waveform + editable curve)
     results-top.js            «Топ актёров» (average line score) panel left of the results card
     game-audio.js             Game hooks, microphone, Web Audio, capture, player
     track-editor.js           Segment model and canvas track editor
