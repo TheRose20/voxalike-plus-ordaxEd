@@ -37,9 +37,11 @@
       note.textContent = m && d && d.on && !d.on(m.params) ? tr('Эффект выключен: включите его в «Инструментах», иначе кривая не слышна', 'The effect is off: turn it on in Tools or the curve is silent')
         : d && d.id === 'gain' && ptsOf('gain').length ? tr('Кривая громкости заменяет ручку «Громкость»', 'The volume curve replaces the Volume knob') : '';
     };
+    const empty = h('div', { class: 'vxp-auto-empty', style: 'display:none' }, tr('Запишите реплику — здесь можно будет рисовать кривые эффектов поверх звуковой дорожки', 'Record the line — then you can draw effect curves over the waveform here'));
     const el = h('div', { class: 'vxp-auto', style: 'display:none' },
       h('div', { class: 'vxp-auto-head' }, h('b', null, tr('Кривые эффектов', 'Effect curves')), pick, btnReset, btnAll),
       canvas,
+      empty,
       h('div', { class: 'vxp-auto-foot' }, h('span', null, tr('Клик — точка · тяните — двигать · двойной клик по точке — убрать', 'Click — add a point · drag — move · double-click a point — remove')), note));
 
     function geom() {
@@ -84,7 +86,9 @@
 
     function draw() {
       const m = model(), on = !!settings.advMode && !!m;
-      el.style.display = on ? '' : 'none';
+      el.style.display = settings.advMode ? '' : 'none';
+      empty.style.display = settings.advMode && !m ? '' : 'none';
+      canvas.style.display = on ? '' : 'none';
       if (!on || !canvas.clientWidth) return;
       const g = geom(), d = g.d, dpr = window.devicePixelRatio || 1;
       if (canvas.width !== Math.round(g.W * dpr) || canvas.height !== Math.round(g.H * dpr)) { canvas.width = Math.round(g.W * dpr); canvas.height = Math.round(g.H * dpr); }
