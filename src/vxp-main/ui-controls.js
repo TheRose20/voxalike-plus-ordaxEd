@@ -107,6 +107,7 @@
     return h('div', { style: 'display:grid;gap:7px' },
       slider({ label: tr('🎙 Микрофон', '🎙 Microphone'), min: -12, max: 12, get: () => settings.gainDb, set: (v) => { settings.gainDb = v; applyGainAll(); saveSettings(); }, fmt: (v) => fmtSigned(v, tr('дБ', 'dB')) || tr('0 дБ', '0 dB'), title: tr('Усиление микрофона — действует сразу, даже во время записи. Двойной клик — сброс', 'Mic gain — applies instantly, even while recording. Double-click — reset') }),
       meter,
+      checkbox({ label: tr('Шумоподавление браузера (как на сайте)', 'Browser noise suppression (like the site)'), get: () => settings.studioNs !== false, set: (v) => { settings.studioNs = v; saveSettings(); }, title: tr('Для записи в студии: эхо- и шумоподавление браузера, как у микрофона на странице сайта. Убирает комнату и шум; если «съедает» слоги — выключи. Действует со следующей записи.', 'For studio recording: browser echo and noise suppression, like the mic on the site page. Removes room and noise; turn off if it eats syllables. Applies from the next recording.') }),
       checkbox({ label: tr('Слушать себя при записи', 'Hear myself while recording'), get: () => settings.monitorSelf, set: (v) => { settings.monitorSelf = v; saveSettings(); updateMonitorAll(); }, title: tr('Свой голос в наушниках во время записи', 'Your own voice in headphones while recording') }),
     );
   }

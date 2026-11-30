@@ -548,7 +548,7 @@
           track = gameTrack.clone();
         } else {
           const dev = app.mic(); const id = dev && dev.selectedDeviceId;
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id && id !== 'default' ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id && id !== 'default' ? { exact: id } : undefined, echoCancellation: !!settings.studioNs, noiseSuppression: !!settings.studioNs, autoGainControl: false } });   // как у микрофона игры: фильтры браузера убирают комнату и шум
           track = stream.getAudioTracks()[0];
         }
       } catch (e) { toast(tr('Микрофон недоступен: ', 'Microphone unavailable: ') + e.message, 'err'); return; }

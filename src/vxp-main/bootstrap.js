@@ -24,7 +24,7 @@
 (() => {
   'use strict';
   if (window.__VXP__) return;
-  const VERSION = '1.53.6';
+  const VERSION = '1.53.7';
   const VXP = (window.__VXP__ = { version: VERSION });
   const IS_FF = /firefox/i.test(navigator.userAgent);
 
@@ -82,7 +82,7 @@
     deess: { on: false, f: 6500, thr: -34, amt: 6 }, lim: { on: false, ceil: -1, gain: 0 }, vox: { on: false }, nn: '', room: { on: false }, proOff: false, air: 0, dist: 0, dxOff: false, choir: { on: false, n: 4, spread: 50, tone: 0, mix: 60 } });
   const settings = Object.assign(
     {
-      gainDb: 0, monitorSelf: false, monitorVol: 0.8, rawMic: true,
+      gainDb: 0, monitorSelf: false, monitorVol: 0.8, rawMic: true, studioNs: true,
       nr: false, nrStrength: 55, theme: 'ordax',
       studioGuide: true, guideVol: 0.55, studioPopout: false, quietSite: true,
       countdown: 3, countBeep: true, tailSec: 5,
