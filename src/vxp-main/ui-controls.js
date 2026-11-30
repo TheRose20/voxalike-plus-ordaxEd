@@ -107,7 +107,6 @@
     return h('div', { style: 'display:grid;gap:7px' },
       slider({ label: tr('🎙 Микрофон', '🎙 Microphone'), min: -12, max: 12, get: () => settings.gainDb, set: (v) => { settings.gainDb = v; applyGainAll(); saveSettings(); }, fmt: (v) => fmtSigned(v, tr('дБ', 'dB')) || tr('0 дБ', '0 dB'), title: tr('Усиление микрофона — действует сразу, даже во время записи. Двойной клик — сброс', 'Mic gain — applies instantly, even while recording. Double-click — reset') }),
       meter,
-      checkbox({ label: tr('Шумоподавление браузера (как на сайте)', 'Browser noise suppression (like the site)'), get: () => settings.studioNs !== false, set: (v) => { settings.studioNs = v; saveSettings(); }, title: tr('Для записи в студии: эхо- и шумоподавление браузера, как у микрофона на странице сайта. Убирает комнату и шум; если «съедает» слоги — выключи. Действует со следующей записи.', 'For studio recording: browser echo and noise suppression, like the mic on the site page. Removes room and noise; turn off if it eats syllables. Applies from the next recording.') }),
       checkbox({ label: tr('Слушать себя при записи', 'Hear myself while recording'), get: () => settings.monitorSelf, set: (v) => { settings.monitorSelf = v; saveSettings(); updateMonitorAll(); }, title: tr('Свой голос в наушниках во время записи', 'Your own voice in headphones while recording') }),
     );
   }
@@ -224,7 +223,8 @@
     const nrAB = h('div', { class: 'vxp-ab' },
       h('button', { class: 'vxp-btn small', type: 'button', title: tr('Послушать мою дорожку без шумодава (повторный клик — стоп)', 'Listen to my track without denoise (click again to stop)'), onclick: () => abPlay(target, false) }, tr('▶ Без', '▶ Without')),
       h('button', { class: 'vxp-btn small', type: 'button', title: tr('Послушать мою дорожку с шумодавом', 'Listen to my track with denoise'), onclick: () => abPlay(target, true) }, tr('▶ С шумодавом', '▶ With denoise')));
-    const nrPop = h('div', { class: 'vxp-nrpop' }, h('div', { class: 'vxp-nrh' }, tr('Профиль шума', 'Noise profile')), profileRow(), nrAB);
+    const rawMicBox = checkbox({ label: tr('Сырой микрофон', 'Raw microphone'), get: () => settings.studioNs === false, set: (v) => { settings.studioNs = !v; saveSettings(); }, title: tr('Запись в студии без эхо- и шумоподавления браузера. Выключено — микрофон как на странице сайта (комната и шум убираются браузером). Действует со следующей записи.', 'Studio recording without browser echo and noise suppression. Off — the mic works like on the site page (browser removes room and noise). Applies from the next recording.') });
+    const nrPop = h('div', { class: 'vxp-nrpop' }, h('div', { class: 'vxp-nrh' }, tr('Профиль шума', 'Noise profile')), profileRow(), nrAB, rawMicBox);
     const nrGear = h('button', { class: 'vxp-btn vxp-gear', type: 'button', title: tr('Профиль шума, «Запомнить шум», сравнение', 'Noise profile, “Learn noise”, compare'), onclick: (e) => { e.stopPropagation(); nrPop.classList.toggle('open'); } }, svgIcon('cog'));
     document.addEventListener('pointerdown', (e) => { if (nrPop.classList.contains('open') && !nrPop.contains(e.target) && !nrGear.contains(e.target)) nrPop.classList.remove('open'); }, true);
     const nrBody = h('div', { class: 'vxp-nrbody vxp-nrgrid' },
