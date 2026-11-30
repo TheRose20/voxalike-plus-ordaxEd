@@ -23,12 +23,40 @@
     return out;
   }
   const resample = (x, from, to) => (from === to ? x : resampleStep(x, from / to, Math.max(1, Math.round((x.length * to) / from))));
+  /** Качественная передискретизация (оконный sinc с фильтром против наложения спектра): для результата, который уходит на сайт.
+   *  Линейная интерполяция при понижении частоты (48 → 32 кГц) заворачивает верхние частоты в слышимую область и «сушит» верха. */
+  function resampleHQ(x, from, to) {
+    if (from === to) return x;
+    const step = from / to, n = Math.max(1, Math.round((x.length * to) / from)), out = new Float32Array(n);
+    const fc = 0.5 * Math.min(1, to / from) * 0.96;           // частота среза в циклах на входной отсчёт
+    const hw = Math.ceil(14 / (2 * fc)), taps = hw * 2, P = 1024;
+    const tab = new Float32Array((P + 1) * taps);
+    for (let ph = 0; ph <= P; ph++) {
+      const fr = ph / P; let sum = 0;
+      for (let k = 0; k < taps; k++) {
+        const d = (k - hw + 1) - fr, t = d / hw;                // отсчёт a+k-hw+1 относительно позиции a+fr
+        const w = Math.abs(t) < 1 ? 0.42 + 0.5 * Math.cos(Math.PI * t) + 0.08 * Math.cos(2 * Math.PI * t) : 0;
+        const a = 2 * Math.PI * fc * d, v = (d === 0 ? 2 * fc : Math.sin(a) / (Math.PI * d)) * w;
+        tab[ph * taps + k] = v; sum += v;
+      }
+      for (let k = 0; k < taps; k++) tab[ph * taps + k] /= sum;
+    }
+    const len = x.length;
+    for (let i = 0; i < n; i++) {
+      const pos = i * step, a = Math.floor(pos), ph = Math.round((pos - a) * P), row = ph * taps, base = a - hw + 1;
+      let acc = 0;
+      if (base >= 0 && base + taps <= len) { for (let k = 0; k < taps; k++) acc += x[base + k] * tab[row + k]; }
+      else { for (let k = 0; k < taps; k++) { const j = base + k; if (j >= 0 && j < len) acc += x[j] * tab[row + k]; } }
+      out[i] = acc;
+    }
+    return out;
+  }
   function prepareUpload(samples, sr) {
     const maxSamples = Math.floor((2.5e6 - 44) / 2), dur = samples.length / sr;
     let rate = Math.min(sr, 32000);
     if (dur * rate > maxSamples) rate = Math.floor(maxSamples / dur);
     rate = [32000, 24000, 22050, 16000, 12000, 11025, 8000].find((r) => r <= rate) || Math.max(1, rate);
-    return { samples: resample(samples, sr, rate), sampleRate: rate };
+    return { samples: resampleHQ(samples, sr, rate), sampleRate: rate };
   }
   /** Сдвиг: положительный — позже. Результат длины outLen. */
   function shiftSamples(src, sr, offsetMs, outLen) {
@@ -681,4 +709,4 @@ registerProcessor('vxp-nr',VxpNRProc);`;
     const wide = assemble(m, lo, Math.max(1, Math.round((hi - lo) * m.sr)), false);
     return autoAlign(ref.samples, ref.sr, wide, m.sr, lo);
   }
-  VXP.dsp = { renderPre, applyEq, compress, deEss, limiter, avgSpectrum, spectrumAt, biquadCoefs, biquadDb, denoiseTrack, VxpNRCore, pitchShift, timeStretch, highpass, lowpass, underwater, echo, space, renderModel, assemble, autoAlign, alignOffset, locate, initSegs, segsPristine, isDefaultModel };
+  VXP.dsp = { prepareUpload, resampleHQ, resampleStep, renderPre, applyEq, compress, deEss, limiter, avgSpectrum, spectrumAt, biquadCoefs, biquadDb, denoiseTrack, VxpNRCore, pitchShift, timeStretch, highpass, lowpass, underwater, echo, space, renderModel, assemble, autoAlign, alignOffset, locate, initSegs, segsPristine, isDefaultModel };
