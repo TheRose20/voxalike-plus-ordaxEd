@@ -11,6 +11,28 @@ It is a fork of Voxalike+ 1.3.0. Never send audio or user data to third-party
 services. The sole exception is one user-triggered GitHub API request from the
 popup to check for updates.
 
+## Collaboration Workflow
+
+- Read this file and [DEV.md](DEV.md) before editing. Work from the source
+  repository, not an unpacked extension or release ZIP/XPI; generated build
+  instructions are not a substitute for the source guide.
+- First inspect `git status --short`, `git branch --show-current`, and
+  `git log -1` (full commit SHA). If Git is unavailable, say so; do not infer
+  a branch or commit from a folder name or version.
+- Preserve staged, unstaged, and untracked work, including parallel edits.
+  Do not reset, clean, overwrite, blindly pull/rebase, or switch an existing
+  task to a new base. Ask when ownership or the intended starting point is unclear.
+- For a new task, agree on the development base branch and starting commit,
+  then create a separate task branch from that base in a clean workspace.
+  Do not assume a branch named `dev` exists. Continue existing work on its
+  agreed branch; do not recreate or discard it.
+- Deliver reviewable sources via a branch/PR, plus a build when requested;
+  a release archive alone is not a source handoff. Offline fallback: exact
+  source snapshot plus a Git bundle, as described in DEV.md. Do not commit
+  or push without authorization.
+- Report actual checks, failures, and skipped browser tests honestly. A
+  successful build is not proof of live-site integration.
+
 ## Stack and Constraints
 
 - Vanilla JavaScript; no npm packages, package manager, or transpilation.
@@ -172,6 +194,17 @@ The script:
 
 Only extension builds are supported.
 
+Chrome and Firefox builds include a generated `AGENTS.md` (from
+`scripts/build-agents.md`) and `BUILD-INFO.json`, written by
+`scripts/write-build-info.js` through `build.sh`. Build metadata contains only
+`repository` (constant official URL
+`https://github.com/TheRose20/voxalike-plus-ordaxEd`), `version`, `commit`
+(full SHA or `null`), and `dirty` (boolean or `null`); no timestamps, branch
+names, or local paths. When Git is unavailable, `commit` and `dirty` are
+`null`. If `dirty` is `true`, the SHA alone does not describe the build:
+request the exact sources, including uncommitted changes. Metadata does not
+replace a source handoff. See [DEV.md](DEV.md).
+
 Focused popup/storage tests:
 
 ```bash
@@ -214,6 +247,7 @@ Delete `build-main-check.js` after checking. For standalone modules, run
 ## Documentation
 
 - `README.md`: user-facing features and installation.
-- `DEV.md`: short developer build/structure guide.
+- `DEV.md`: practical Russian collaboration, source handoff, and build guide.
+- `CONTRIBUTING.md`: issue reporting and contribution entry point.
 - `CHANGELOG.md`: release history and notes.
 - This file: technical map and working rules for contributors and coding agents.

@@ -10,7 +10,7 @@ VER=$(node -p "require('./extension/manifest.json').version")
 command -v zip >/dev/null || { echo 'Не найдена утилита zip: установите её перед сборкой.' >&2; exit 1; }
 
 for f in src/vxp-{bg,fx,room,lobby,lobby-shared,lobby-roles,lobby-role-chat,mod-library,mod-library-settings,denoise.src}.js scripts/build-main.js; do node --check "$f"; done
-for f in extension/popup*.js src/vxp-storage-host.js scripts/make-firefox-manifest.js; do node --check "$f"; done
+for f in extension/popup*.js src/vxp-storage-host.js scripts/make-firefox-manifest.js scripts/write-build-info.js; do node --check "$f"; done
 [ -f src/vxp-main/ui-controls.css ] || { echo 'Не найден src/vxp-main/ui-controls.css.' >&2; exit 1; }
 [ -f src/vxp-lobby.css ] || { echo 'Не найден src/vxp-lobby.css.' >&2; exit 1; }
 
@@ -19,6 +19,7 @@ for d in chrome firefox; do
   cp -rp extension/icons extension/popup* build/$d/
   cp -p src/vxp-storage-host.js build/$d/
   cp README.md build/$d/README.md
+  cp scripts/build-agents.md build/$d/AGENTS.md
   node scripts/build-main.js "build/$d/vxp-main.js"
   node --check "build/$d/vxp-main.js"
   for f in bg fx room lobby lobby-shared lobby-roles lobby-role-chat mod-library mod-library-settings; do cp -p "src/vxp-$f.js" "build/$d/vxp-$f.js"; done
@@ -29,6 +30,7 @@ for d in chrome firefox; do
 done
 cp -p extension/manifest.json build/chrome/manifest.json
 node scripts/make-firefox-manifest.js extension/manifest.json build/firefox/manifest.json
+node scripts/write-build-info.js build/chrome/BUILD-INFO.json build/firefox/BUILD-INFO.json
 
 
 # Воспроизводимые архивы: фиксированное время и порядок файлов
