@@ -24,7 +24,7 @@
 (() => {
   'use strict';
   if (window.__VXP__) return;
-  const VERSION = '1.53.8';
+  const VERSION = '1.53.9';
   const VXP = (window.__VXP__ = { version: VERSION });
   const IS_FF = /firefox/i.test(navigator.userAgent);
 

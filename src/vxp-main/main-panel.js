@@ -161,11 +161,12 @@
     if (!live) { box.replaceChildren(brandLogo('wide')); return; }
     const left = mine.filter((a) => ['todo', 'now'].includes(lineStatus(g, a)));
     const done = mine.length - left.length;
+    const ready = mine.filter((a) => lineStatus(g, a) === 'ready');   // записаны, но ещё не отправлены — в студию можно вернуться и переписать
     const cb = h('input', { type: 'checkbox' }); cb.checked = settings.autoSubmit;
     cb.addEventListener('change', () => { settings.autoSubmit = cb.checked; saveSettings(); trySubmit(); });
     box.replaceChildren(
-      h('button', { class: 'vxp-btn vxp-qbig', type: 'button', disabled: !left.length, title: tr('Открыть студию и записать все свои реплики заранее', 'Open the studio and record all your lines in advance'), onclick: () => openStudio(left[0] && left[0].index) },
-        left.length ? tr('🎙 Записать все заранее (', '🎙 Record all in advance (') + left.length + ')' : tr('✓ Все реплики готовы', '✓ All lines ready'),
+      h('button', { class: 'vxp-btn vxp-qbig', type: 'button', disabled: !left.length && !ready.length, title: tr('Открыть студию и записать все свои реплики заранее; когда всё записано, но не отправлено — вернуться и переписать', 'Open the studio and record all your lines in advance; when everything is recorded but not sent yet — go back and re-record'), onclick: () => openStudio((left[0] || ready[0]).index) },
+        left.length ? tr('🎙 Записать все заранее (', '🎙 Record all in advance (') + left.length + ')' : (ready.length ? tr('🎙 Вернуться в студию (в очереди ', '🎙 Back to the studio (queued ') + ready.length + ')' : tr('✓ Все реплики готовы', '✓ All lines ready')),
         h('small', null, tr('записано ', 'recorded ') + done + '/' + mine.length)),
       h('label', { class: 'vxp-check', title: tr('Когда подходит ваша очередь, заранее записанная реплика отправляется сама', 'When your turn comes, a pre-recorded line is submitted automatically') }, cb, tr('Авто-отправка в мой ход', 'Auto-submit on my turn')));
   }
