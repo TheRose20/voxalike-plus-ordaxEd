@@ -31,6 +31,7 @@ const files = [
   'automation-ui.js',
   'recording-studio.js',
   'results-top.js',
+  'results-player.js',
   'player-stats-api.js',
 ];
 const missing = files.filter((name) => !fs.existsSync(path.join(sourceDir, name)));

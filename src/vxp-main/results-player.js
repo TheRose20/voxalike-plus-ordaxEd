@@ -1,0 +1,265 @@
+/* ================================================================== */
+/*  Плеер на экране итогов: пауза, перемотка, синхронизация            */
+/* ================================================================== */
+/* Сайт на экране итогов сам ставит голоса и музыку на шкалу времени AudioContext (AudioBufferSource.start(when)),
+   а ролик крутит отдельно и без кнопок. Мы запоминаем эти источники и поверх сайта рисуем панель:
+   — пауза = ctx.suspend() + video.pause(); — перемотка = те же буферы запускаем заново с нужной секунды, ролик ставим туда же;
+   — если ролик подвис (waiting/seeking), звук ждёт его, а не убегает; небольшой уход ролика гасим скоростью, большой — перемоткой.
+   Обработчики 'ended' сайта вызываются один раз и только от актуального источника, чтобы перемотка не «закончила» экран раньше времени. */
+(() => {
+  const ABS = window.AudioBufferSourceNode, ASS = window.AudioScheduledSourceNode, AC = window.AudioContext;
+  if (!ABS || !ASS || !AC || !AudioNode.prototype.connect) return;
+  const nConnect = AudioNode.prototype.connect;
+  const nStart = ABS.prototype.start;
+  const nStop = ASS.prototype.stop;
+  const nAdd = EventTarget.prototype.addEventListener;
+  const nRemove = EventTarget.prototype.removeEventListener;
+
+  const edges = new WeakMap();      // узел -> [[куда, выход, вход]]
+  const recOf = new WeakMap();      // исходный узел -> запись
+  const endH = new WeakMap();       // узел -> [{ fn, w }] обработчики 'ended'
+  const propH = new WeakMap();      // узел -> { fn, stub } для onended
+  const byCtx = new Map();          // ctx -> сессия
+  let seq = 0;
+
+  const isOwn = (ctx) => {
+    try { return ctx === vctx || [...ctxByRate.values()].includes(ctx); } catch { return false; }
+  };
+
+  /* ---------- перехват ---------- */
+  AudioNode.prototype.connect = function (dest) {
+    try { let a = edges.get(this); if (!a) edges.set(this, (a = [])); a.push([dest, arguments[1], arguments[2]]); } catch {}
+    return nConnect.apply(this, arguments);
+  };
+
+  ABS.prototype.start = function (when, offset, dur) {
+    try { if (settings.resultsPlayer !== false) capture(this, when, offset, dur); } catch {}
+    return nStart.apply(this, arguments);
+  };
+
+  ASS.prototype.stop = function (when) {
+    try {
+      const rec = recOf.get(this);
+      if (rec && !rec.dead && (when == null || when <= this.context.currentTime + 0.02)) {
+        rec.dead = true;
+        if (rec.cur && rec.cur !== this) { try { nStop.call(rec.cur); } catch {} }
+      }
+    } catch {}
+    return nStop.apply(this, arguments);
+  };
+
+  ASS.prototype.addEventListener = function (type, fn, opt) {
+    if (type === 'ended' && fn && this instanceof ABS) {
+      try {
+        const node = this;
+        const w = function (e) {
+          const rec = recOf.get(node);
+          if (rec) { if (rec.cur !== node) return; rec.fired = true; }
+          return typeof fn === 'function' ? fn.call(this, e) : fn.handleEvent(e);
+        };
+        let a = endH.get(node); if (!a) endH.set(node, (a = []));
+        a.push({ fn, w, opt });
+        return nAdd.call(this, type, w, opt);
+      } catch {}
+    }
+    return nAdd.apply(this, arguments);
+  };
+  ASS.prototype.removeEventListener = function (type, fn, opt) {
+    if (type === 'ended' && fn) {
+      try {
+        const a = endH.get(this), i = a ? a.findIndex((x) => x.fn === fn) : -1;
+        if (i >= 0) { const w = a[i].w; a.splice(i, 1); return nRemove.call(this, type, w, opt); }
+      } catch {}
+    }
+    return nRemove.apply(this, arguments);
+  };
+  try {
+    const od = Object.getOwnPropertyDescriptor(ASS.prototype, 'onended');
+    if (od && od.set) {
+      Object.defineProperty(ASS.prototype, 'onended', {
+        configurable: true, enumerable: true,
+        get() { const p = propH.get(this); return p ? p.fn : null; },
+        set(fn) {
+          const old = propH.get(this);
+          if (old) { this.removeEventListener('ended', old.stub); propH.delete(this); }
+          if (typeof fn === 'function') { const node = this, stub = function (e) { return fn.call(node, e); }; propH.set(this, { fn, stub }); this.addEventListener('ended', stub); }
+        },
+      });
+    }
+  } catch {}
+
+  function capture(node, when, offset, dur) {
+    const ctx = node.context;
+    if (!(ctx instanceof AC) || !node.buffer || node.loop || isOwn(ctx)) return;
+    const wall = performance.now();
+    let S = byCtx.get(ctx);
+    if (!S || wall - S.lastCap > 1500) { S = { ctx, recs: [], t0: null, dur: 0, id: ++seq, lastCap: wall }; byCtx.set(ctx, S); }
+    S.lastCap = wall; S.t0 = null;
+    const now = ctx.currentTime;
+    const rec = { node, cur: node, buffer: node.buffer, abs: (when == null || when < now) ? now : when, s: 0, off: offset || 0, dur: dur == null ? null : dur, rate: node.playbackRate.value || 1, targets: (edges.get(node) || []).slice(), fired: false, dead: false };
+    recOf.set(node, rec); S.recs.push(rec);
+  }
+
+  /* ---------- модель времени ---------- */
+  const recLen = (r) => Math.max(0, (r.dur != null ? r.dur : r.buffer.duration - r.off) / r.rate);
+  function norm(S) {
+    if (S.t0 != null) return;
+    S.t0 = Math.min(...S.recs.map((r) => r.abs));
+    S.dur = 0;
+    for (const r of S.recs) { r.s = r.abs - S.t0; S.dur = Math.max(S.dur, r.s + recLen(r)); }
+  }
+  const latency = (ctx) => (typeof ctx.outputLatency === 'number' && ctx.outputLatency) || ctx.baseLatency || 0;
+  const position = (S) => Math.max(0, S.ctx.currentTime - latency(S.ctx) - S.t0);
+  function reaches(node, ctx, seen) {
+    if (node === ctx.destination) return true;
+    if (!node || seen.has(node)) return false;
+    seen.add(node);
+    const a = edges.get(node);
+    return !!a && a.some((e) => reaches(e[0], ctx, seen));
+  }
+  const audible = (S) => S.recs.some((r) => reaches(r.node, S.ctx, new Set()));
+
+  /** Перезапуск всех источников сессии так, чтобы на шкале времени сейчас было t. Контекст должен быть остановлен. */
+  function reschedule(S, t) {
+    const ctx = S.ctx, now = ctx.currentTime, lead = 0.06;
+    const T0 = now + lead - t;
+    for (const rec of S.recs) {
+      if (rec.dead) continue;
+      const prev = rec.cur;
+      const L = recLen(rec), s = rec.s;
+      const done = t >= s + L - 0.005;
+      if (done && rec.fired) continue;                      // уже закончился, обработчики сайта отработали
+      rec.cur = null;                                       // старые 'ended' больше не пропускаем к сайту
+      if (prev) { try { prev.disconnect(); } catch {} try { nStop.call(prev); } catch {} }
+      const c = ctx.createBufferSource();
+      c.buffer = rec.buffer; c.playbackRate.value = rec.rate;
+      const tg = edges.get(rec.node);
+      for (const e of (tg && tg.length ? tg : rec.targets)) { try { nConnect.call(c, e[0], e[1], e[2]); } catch {} }
+      if (!rec.fired) {
+        for (const x of (endH.get(rec.node) || [])) {
+          const fn = x.fn;
+          nAdd.call(c, 'ended', function (e) { if (rec.cur !== c) return; rec.fired = true; return typeof fn === 'function' ? fn.call(c, e) : fn.handleEvent(e); });
+        }
+      }
+      let args;
+      if (t <= s) args = [T0 + s, rec.off, ...(rec.dur != null ? [rec.dur] : [])];
+      else if (!done) { const adv = (t - s) * rec.rate; args = [now + lead, rec.off + adv, ...(rec.dur != null ? [Math.max(0.001, rec.dur - adv)] : [])]; }
+      else args = [now + lead, rec.buffer.duration];       // уже должен был закончиться: даём ему закончиться сразу
+      rec.cur = c;
+      try { nStart.apply(c, args); } catch (e) { console.warn('[Voxalike+OrdaxEd] results player', e); }
+    }
+    S.t0 = T0;                                              // время контекста, соответствующее нулю шкалы
+  }
+
+  /* ---------- состояние и управление ---------- */
+  const U = { S: null, v: null, paused: false, hold: false, mine: new Set(), dragging: false, seeking: false, sitePausedMs: 0, rate: 1 };
+  const ctxOf = () => { const s = new Set(); byCtx.forEach((S) => { if (S.ctx.state !== 'closed') s.add(S.ctx); }); return s; };
+  const suspendAll = () => Promise.all([...ctxOf()].map((c) => { if (c.state === 'running') { U.mine.add(c); return c.suspend().catch(() => {}); } return null; }));
+  const resumeAll = () => { U.mine.forEach((c) => { try { if (c.state === 'suspended') c.resume().catch(() => {}); } catch {} }); U.mine.clear(); };
+
+  function pickVideo() {
+    let best = null, area = 0;
+    for (const v of document.querySelectorAll('video')) {
+      if (!(v.duration >= 5)) continue;
+      const r = v.getBoundingClientRect(), a = r.width * r.height;
+      if (a > 10000 && a > area) { best = v; area = a; }
+    }
+    return best;
+  }
+  const sameVideos = (v) => [...document.querySelectorAll('video')].filter((x) => x === v || (x.readyState > 0 && Math.abs(x.duration - v.duration) < 0.15));
+  function pickSession() {
+    let best = null;
+    byCtx.forEach((S, ctx) => {
+      if (ctx.state === 'closed') { byCtx.delete(ctx); U.mine.delete(ctx); return; }
+      if (!S.recs.length) return;
+      norm(S);
+      if (S.dur < 5 || ctx.currentTime - S.t0 > S.dur + 12) return;
+      if (!audible(S)) return;
+      if (!best || S.id > best.id) best = S;
+    });
+    return best;
+  }
+
+  async function seekTo(t) {
+    const S = U.S, v = U.v; if (!S || !v || U.seeking) return;
+    t = Math.max(0, Math.min(t, (v.duration || S.dur) - 0.05));
+    U.seeking = true;
+    try {
+      await suspendAll();
+      reschedule(S, t);
+      for (const x of sameVideos(v)) { try { x.currentTime = t; } catch {} }
+      U.hold = true;
+    } finally { U.seeking = false; }
+  }
+  function setPaused(p) {
+    const S = U.S, v = U.v; if (!S || !v) return;
+    if (p) { U.paused = true; sameVideos(v).forEach((x) => { try { x.pause(); } catch {} }); suspendAll(); }
+    else {
+      const atEnd = position(S) >= (v.duration || S.dur) - 0.15;
+      U.paused = false;
+      if (atEnd) seekTo(0); else resumeAll();
+      sameVideos(v).forEach((x) => { try { x.play().catch(() => {}); } catch {} });
+    }
+  }
+
+  /* ---------- панель ---------- */
+  let bar = null;
+  const fmt = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function ensureBar() {
+    if (bar) return bar;
+    const btn = h('button', { type: 'button', class: 'vxp-rp-btn', title: tr('Пауза / продолжить', 'Pause / resume') }, '⏸');
+    const rng = h('input', { type: 'range', min: '0', max: '1000', value: '0', class: 'vxp-rp-rng', title: tr('Перемотка', 'Seek') });
+    const tm = h('span', { class: 'vxp-rp-time' }, '0:00 / 0:00');
+    const el = h('div', { class: 'vxp-rp', style: 'display:none' }, btn, rng, tm);
+    for (const ev of ['click', 'pointerdown', 'mousedown', 'dblclick', 'keydown']) el.addEventListener(ev, (e) => e.stopPropagation());
+    btn.addEventListener('click', () => setPaused(!U.paused));
+    rng.addEventListener('input', () => { U.dragging = true; const d = (U.v && U.v.duration) || 0; tm.textContent = fmt(rng.value / 1000 * d) + ' / ' + fmt(d); });
+    rng.addEventListener('change', () => { U.dragging = false; const d = (U.v && U.v.duration) || 0; seekTo(rng.value / 1000 * d); });
+    document.body.appendChild(el);
+    bar = { el, btn, rng, tm };
+    return bar;
+  }
+  function hide() {
+    if (bar && bar.el.style.display !== 'none') bar.el.style.display = 'none';
+    if (U.v && U.rate !== 1) { sameVideos(U.v).forEach((x) => { try { x.playbackRate = 1; } catch {} }); U.rate = 1; }
+    if (U.S) { U.S = null; U.v = null; U.paused = false; U.hold = false; resumeAll(); }
+  }
+
+  function tick() {
+    if (settings.resultsPlayer === false || !document.body) return hide();
+    const S = pickSession(), v = S && pickVideo();
+    if (!S || !v) return hide();
+    if (U.S !== S) { U.S = S; U.paused = false; U.hold = false; U.sitePausedMs = 0; }
+    U.v = v;
+    const ctx = S.ctx, dur = v.duration, pos = position(S);
+    const b = ensureBar();
+    if (b.el.style.display === 'none') b.el.style.display = '';
+
+    if (!U.paused && !U.seeking) {
+      const loading = v.seeking || v.readyState < 3;
+      const sitePaused = v.paused && !v.ended && pos < dur - 0.3;
+      U.sitePausedMs = sitePaused && !loading ? U.sitePausedMs + 100 : 0;
+      const stalled = !v.ended && (loading || (sitePaused && U.sitePausedMs < 2500));
+      if (stalled) { U.hold = true; if (ctx.state === 'running') suspendAll(); }
+      else if (U.hold) { U.hold = false; resumeAll(); }
+    }
+
+    // уход ролика относительно звука: мелкий гасим скоростью, крупный — перемоткой ролика
+    if (!U.paused && !U.hold && !U.seeking && ctx.state === 'running' && !v.paused && v.readyState >= 3) {
+      const err = pos - v.currentTime;
+      if (Math.abs(err) > 0.6 && pos < dur - 0.5) { sameVideos(v).forEach((x) => { try { x.currentTime = pos + 0.05; } catch {} }); }
+      else {
+        const k = Math.abs(err) < 0.04 ? 0 : Math.max(-0.06, Math.min(0.06, err * 0.3));
+        if (Math.abs(1 + k - U.rate) > 0.003) { U.rate = 1 + k; sameVideos(v).forEach((x) => { try { x.playbackRate = U.rate; } catch {} }); }
+      }
+    } else if (U.rate !== 1 && (U.paused || U.hold || v.ended)) { U.rate = 1; sameVideos(v).forEach((x) => { try { x.playbackRate = 1; } catch {} }); }
+
+    const shown = Math.min(pos, dur);
+    if (!U.dragging) { b.rng.value = String(Math.round(shown / dur * 1000)); b.tm.textContent = fmt(shown) + ' / ' + fmt(dur); }
+    const ic = U.paused ? '▶' : '⏸';
+    if (b.btn.textContent !== ic) b.btn.textContent = ic;
+  }
+  setInterval(() => { try { tick(); } catch (e) { console.warn('[Voxalike+OrdaxEd] results player', e); } }, 100);
+
+  VXP.resultsPlayer = { seekTo, setPaused, state: U, sessions: byCtx, tick };
+})();
