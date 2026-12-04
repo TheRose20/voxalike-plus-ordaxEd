@@ -80,7 +80,7 @@
       h('span', { class: avgCls(d.coopAvg), title: tr('Co-op: завершённые игры · средняя оценка реплик', 'Co-op: completed games · average line score') }, h('em', null, 'Co-op'), h('b', null, d.coopGames == null ? '—' : d.coopGames), '·', h('b', null, '★ ' + fmtAvg(d.coopAvg))),
       h('span', { class: avgCls(d.pvpAvg), title: tr('PvP: завершённые игры · средний боевой балл', 'PvP: completed games · average battle score') }, h('em', null, 'PvP'), h('b', null, d.pvpGames == null ? '—' : d.pvpGames), '·', h('b', null, '★ ' + fmtAvg(d.pvpAvg))));
   }
-  const AV = 'a[href*="/workshop/creators/usr_"] img, img[src*="/auth/avatar/usr_"]';
+  const AV = 'a[href*="/workshop/creators/usr_"] img, img[src*="/auth/avatar/usr_"], a[href*="/workshop/creators/usr_"]:not(:has(img))';   // последний вариант — аватарка-заглушка с буквой (без картинки)
   const AVID = (img) => { const a = img.closest('a[href*="/workshop/creators/usr_"]'); const m = /usr_[\w-]+/.exec((a && a.getAttribute('href')) || img.getAttribute('src') || ''); return m ? m[0] : null; };
   const cardCtxs = [], cardHooks = [];
   function psEnsureBox(ctx) {
