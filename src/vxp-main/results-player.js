@@ -210,15 +210,25 @@
   const fmt = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   function ensureBar() {
     if (bar) return bar;
-    const btn = h('button', { type: 'button', class: 'vxp-rp-btn', title: tr('Пауза / продолжить', 'Pause / resume') }, '⏸');
+    const btn = h('button', { type: 'button', class: 'vxp-rp-btn', title: tr('Пауза / продолжить', 'Pause / resume') }, '❚❚');
     const rng = h('input', { type: 'range', min: '0', max: '1000', value: '0', class: 'vxp-rp-rng', title: tr('Перемотка', 'Seek') });
     const tm = h('span', { class: 'vxp-rp-time' }, '0:00 / 0:00');
-    const el = h('div', { class: 'vxp-rp', style: 'display:none' }, btn, rng, tm);
+    const fs = h('button', { type: 'button', class: 'vxp-rp-fs', title: tr('Во весь экран', 'Fullscreen') }, '⛶');
+    const el = h('div', { class: 'vxp-rp', style: 'display:none' }, btn, rng, tm, fs);
     for (const ev of ['click', 'pointerdown', 'mousedown', 'dblclick', 'keydown']) el.addEventListener(ev, (e) => e.stopPropagation());
-    btn.addEventListener('click', () => setPaused(!U.paused));
-    rng.addEventListener('input', () => { U.dragging = true; const d = (U.v && U.v.duration) || 0; tm.textContent = fmt(rng.value / 1000 * d) + ' / ' + fmt(d); });
+    btn.addEventListener('click', () => setPaused(U.v && U.v.ended ? false : !U.paused));
+    fs.addEventListener('click', () => {
+      try {
+        if (document.fullscreenElement) { document.exitFullscreen(); return; }
+        const v = U.v; if (!v) return;
+        const box = v.closest('.talk-stage-frame, .talk-stage-screen, .performance-screen, .single-performance-stage') || v.parentElement || v;
+        box.requestFullscreen().catch(() => {});
+      } catch {}
+    });
+    rng.addEventListener('input', () => { U.dragging = true; const d = (U.v && U.v.duration) || 0; tm.textContent = fmt(rng.value / 1000 * d) + ' / ' + fmt(d); rng.style.setProperty('--p', (rng.value / 10) + '%'); });
     rng.addEventListener('change', () => { U.dragging = false; const d = (U.v && U.v.duration) || 0; seekTo(rng.value / 1000 * d); });
     document.body.appendChild(el);
+    document.addEventListener('fullscreenchange', () => { try { (document.fullscreenElement || document.body).appendChild(el); } catch {} });
     bar = { el, btn, rng, tm };
     return bar;
   }
@@ -260,8 +270,8 @@
     } else if (U.rate !== 1 && (U.paused || U.hold || v.ended)) { U.rate = 1; sameVideos(v).forEach((x) => { try { x.playbackRate = 1; } catch {} }); }
 
     const shown = Math.min(pos, dur);
-    if (!U.dragging) { b.rng.value = String(Math.round(shown / dur * 1000)); b.tm.textContent = fmt(shown) + ' / ' + fmt(dur); }
-    const ic = U.paused ? '▶' : '⏸';
+    if (!U.dragging) { b.rng.value = String(Math.round(shown / dur * 1000)); b.rng.style.setProperty('--p', (shown / dur * 100).toFixed(1) + '%'); b.tm.textContent = fmt(shown) + ' / ' + fmt(dur); }
+    const ic = U.paused || v.ended ? '▶' : '❚❚';
     if (b.btn.textContent !== ic) b.btn.textContent = ic;
   }
   setInterval(() => { try { tick(); } catch (e) { console.warn('[Voxalike+OrdaxEd] results player', e); } }, 100);
