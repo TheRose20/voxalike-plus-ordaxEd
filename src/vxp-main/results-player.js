@@ -152,7 +152,9 @@
   }
 
   /* ---------- состояние и управление ---------- */
-  const U = { S: null, v: null, paused: false, hold: false, mine: new Set(), dragging: false, seeking: false, sitePausedMs: 0, rate: 1 };
+  const U = { S: null, v: null, paused: false, hold: false, mine: new Set(), dragging: false, seeking: false, sitePausedMs: 0, rate: 1, quietUntil: 0 };
+  /* Сайт при событии pause/play у ролика перезапускает показ (виден по логу: pause → emptied → loadstart). Наши паузы до сайта не пропускаем. */
+  for (const t of ['pause', 'play']) window.addEventListener(t, (e) => { if (performance.now() < U.quietUntil && e.target instanceof HTMLVideoElement) e.stopImmediatePropagation(); }, true);
   const ctxOf = () => { const s = new Set(); byCtx.forEach((S) => { if (S.ctx.state !== 'closed') s.add(S.ctx); }); return s; };
   const suspendAll = () => Promise.all([...ctxOf()].map((c) => { if (c.state === 'running') { U.mine.add(c); return c.suspend().catch(() => {}); } return null; }));
   const resumeAll = () => { U.mine.forEach((c) => { try { if (c.state === 'suspended') c.resume().catch(() => {}); } catch {} }); U.mine.clear(); };
@@ -193,6 +195,7 @@
   }
   function setPaused(p) {
     const S = U.S, v = U.v; if (!S || !v) return;
+    U.quietUntil = performance.now() + 800;
     if (p) { U.paused = true; sameVideos(v).forEach((x) => { try { x.pause(); } catch {} }); suspendAll(); }
     else {
       const atEnd = position(S) >= (v.duration || S.dur) - 0.15;
@@ -243,6 +246,8 @@
       if (stalled) { U.hold = true; if (ctx.state === 'running') suspendAll(); }
       else if (U.hold) { U.hold = false; resumeAll(); }
     }
+
+    if (U.paused && !v.paused) { U.quietUntil = performance.now() + 800; sameVideos(v).forEach((x) => { try { x.pause(); } catch {} }); } // сайт сам запустил ролик на нашей паузе
 
     // уход ролика относительно звука: мелкий гасим скоростью, крупный — перемоткой ролика
     if (!U.paused && !U.hold && !U.seeking && ctx.state === 'running' && !v.paused && v.readyState >= 3) {
