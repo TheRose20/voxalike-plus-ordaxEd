@@ -96,17 +96,20 @@
     if (!S || wall - S.lastCap > 1500) { S = { ctx, recs: [], t0: null, dur: 0, id: ++seq, lastCap: wall }; byCtx.set(ctx, S); }
     S.lastCap = wall; S.t0 = null;
     const now = ctx.currentTime;
-    const rec = { node, cur: node, buffer: node.buffer, abs: (when == null || when < now) ? now : when, s: 0, off: offset || 0, dur: dur == null ? null : dur, rate: node.playbackRate.value || 1, targets: (edges.get(node) || []).slice(), fired: false, dead: false };
+    const rec = { node, cur: node, buffer: node.buffer, abs: (when == null || when < now) ? now : when, s: 0, off: offset || 0, dur: dur == null ? null : dur, rate: node.playbackRate.value || 1, end: dur == null ? node.buffer.duration : Math.min(node.buffer.duration, (offset || 0) + dur), targets: (edges.get(node) || []).slice(), fired: false, dead: false };
     recOf.set(node, rec); S.recs.push(rec);
   }
 
   /* ---------- модель времени ---------- */
-  const recLen = (r) => Math.max(0, (r.dur != null ? r.dur : r.buffer.duration - r.off) / r.rate);
+  const recLen = (r) => Math.max(0, r.end / r.rate);   // длина буфера на шкале времени: сайт при возобновлении запускает источники с offset, а шкала считается по целому буферу
   function norm(S) {
     if (S.t0 != null) return;
-    S.t0 = Math.min(...S.recs.map((r) => r.abs));
+    // «нулём» шкалы считаем момент, когда проигрался бы буфер с позиции 0 у самого длинного источника (музыка = весь ролик)
+    let ref = S.recs[0];
+    for (const r of S.recs) if (r.buffer.duration > ref.buffer.duration + 0.01) ref = r;
+    S.t0 = ref.abs - ref.off / ref.rate;
     S.dur = 0;
-    for (const r of S.recs) { r.s = r.abs - S.t0; S.dur = Math.max(S.dur, r.s + recLen(r)); }
+    for (const r of S.recs) { r.s = (r.abs - r.off / r.rate) - S.t0; S.dur = Math.max(S.dur, r.s + recLen(r)); }
   }
   const latency = (ctx) => (typeof ctx.outputLatency === 'number' && ctx.outputLatency) || ctx.baseLatency || 0;
   const position = (S) => Math.max(0, S.ctx.currentTime - latency(S.ctx) - S.t0);
@@ -142,8 +145,9 @@
         }
       }
       let args;
-      if (t <= s) args = [T0 + s, rec.off, ...(rec.dur != null ? [rec.dur] : [])];
-      else if (!done) { const adv = (t - s) * rec.rate; args = [now + lead, rec.off + adv, ...(rec.dur != null ? [Math.max(0.001, rec.dur - adv)] : [])]; }
+      const lim = rec.dur != null;
+      if (t <= s) args = [T0 + s, 0, ...(lim ? [rec.end] : [])];
+      else if (!done) { const adv = (t - s) * rec.rate; args = [now + lead, adv, ...(lim ? [Math.max(0.001, rec.end - adv)] : [])]; }
       else args = [now + lead, rec.buffer.duration];       // уже должен был закончиться: даём ему закончиться сразу
       rec.cur = c;
       try { nStart.apply(c, args); } catch (e) { console.warn('[Voxalike+OrdaxEd] results player', e); }
@@ -265,10 +269,11 @@
     // уход ролика относительно звука: мелкий гасим скоростью, крупный — перемоткой ролика
     if (!U.paused && !U.hold && !U.seeking && ctx.state === 'running' && !v.paused && v.readyState >= 3) {
       const err = pos - v.currentTime;
-      if (Math.abs(err) > 0.6 && pos < dur - 0.5) { sameVideos(v).forEach((x) => { try { x.currentTime = pos + 0.05; } catch {} }); }
-      else {
-        const k = Math.abs(err) < 0.04 ? 0 : Math.max(-0.06, Math.min(0.06, err * 0.3));
-        if (Math.abs(1 + k - U.rate) > 0.003) { U.rate = 1 + k; sameVideos(v).forEach((x) => { try { x.playbackRate = U.rate; } catch {} }); }
+      U.bigMs = Math.abs(err) > 0.6 ? (U.bigMs || 0) + 100 : 0;
+      if (U.bigMs >= 1200 && pos < dur - 0.5) { U.bigMs = 0; sameVideos(v).forEach((x) => { try { x.currentTime = pos + 0.05; } catch {} }); }
+      else if (U.bigMs === 0) {
+        const k = Math.abs(err) < 0.06 ? 0 : Math.max(-0.05, Math.min(0.05, err * 0.25));
+        if (Math.abs(1 + k - U.rate) > 0.012 && performance.now() - (U.rateAt || 0) > 800) { U.rateAt = performance.now(); U.rate = 1 + k; sameVideos(v).forEach((x) => { try { x.playbackRate = U.rate; } catch {} }); }
       }
     } else if (U.rate !== 1 && (U.paused || U.hold || v.ended)) { U.rate = 1; sameVideos(v).forEach((x) => { try { x.playbackRate = 1; } catch {} }); }
 
