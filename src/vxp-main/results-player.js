@@ -48,6 +48,20 @@
     return nStop.apply(this, arguments);
   };
 
+  /* Сайт ставит просмотр на паузу, когда от сервера приходят сообщения о других игроках (выход/вход), а потом перезагружает ролик.
+     Паузу, которую код сайта вызывает сразу после такого сообщения (мы её не нажимали), пропускаем. Только для готового ролика с собственным звуком. */
+  const nPause = HTMLMediaElement.prototype.pause;
+  HTMLMediaElement.prototype.pause = function () {
+    try {
+      const now = performance.now();
+      if (settings.resultsPlayer !== false && settings.keepPlaying !== false && this instanceof HTMLVideoElement && !this.paused && !this.ended && !this.muted
+        && now >= U.quietUntil && VXP.wsAt && now - VXP.wsAt < 500 && /^blob:/.test(this.currentSrc || this.src || '') && this.duration >= 5) {
+        U.ignored = (U.ignored || 0) + 1; return;
+      }
+    } catch {}
+    return nPause.apply(this, arguments);
+  };
+
   ASS.prototype.addEventListener = function (type, fn, opt) {
     if (type === 'ended' && fn && this instanceof ABS) {
       try {
@@ -172,6 +186,16 @@
     }
     return best;
   }
+  /** Готовый ролик (его сайт собирает после первого просмотра): blob-видео со своим звуком, звук внутри файла. */
+  function pickReplay() {
+    let best = null, area = 0;
+    for (const v of document.querySelectorAll('video')) {
+      if (!(v.duration >= 5) || v.muted || !/^blob:/.test(v.currentSrc || v.src || '')) continue;
+      const r = v.getBoundingClientRect(), a = r.width * r.height;
+      if (a > 10000 && a > area) { best = v; area = a; }
+    }
+    return best;
+  }
   const sameVideos = (v) => [...document.querySelectorAll('video')].filter((x) => x === v || (x.readyState > 0 && Math.abs(x.duration - v.duration) < 0.15));
   function pickSession() {
     let best = null;
@@ -187,7 +211,8 @@
   }
 
   async function seekTo(t) {
-    const S = U.S, v = U.v; if (!S || !v || U.seeking) return;
+    const S = U.S, v = U.v; if (!v || U.seeking || (!S && !U.vm)) return;
+    if (U.vm) { try { v.currentTime = Math.max(0, Math.min(t, v.duration - 0.05)); } catch {} return; }
     t = Math.max(0, Math.min(t, (v.duration || S.dur) - 0.05));
     U.seeking = true;
     try {
@@ -198,8 +223,13 @@
     } finally { U.seeking = false; }
   }
   function setPaused(p) {
-    const S = U.S, v = U.v; if (!S || !v) return;
+    const S = U.S, v = U.v; if (!v || (!S && !U.vm)) return;
     U.quietUntil = performance.now() + 800;
+    if (U.vm) {
+      if (p) { try { v.pause(); } catch {} }
+      else { try { if (v.ended || v.currentTime >= v.duration - 0.15) v.currentTime = 0; v.play().catch(() => {}); } catch {} }
+      return;
+    }
     if (p) { U.paused = true; sameVideos(v).forEach((x) => { try { x.pause(); } catch {} }); suspendAll(); }
     else {
       const atEnd = position(S) >= (v.duration || S.dur) - 0.15;
@@ -225,7 +255,7 @@
       try {
         if (document.fullscreenElement) { document.exitFullscreen(); return; }
         const v = U.v; if (!v) return;
-        const box = v.closest('.talk-stage-frame, .talk-stage-screen, .performance-screen, .single-performance-stage') || v.parentElement || v;
+        const box = v.closest('.dub-premiere-panel, .talk-stage-frame, .talk-stage-screen, .performance-screen, .single-performance-stage') || v.parentElement || v;
         box.requestFullscreen().catch(() => {});
       } catch {}
     });
@@ -239,19 +269,24 @@
   function hide() {
     if (bar && bar.el.style.display !== 'none') bar.el.style.display = 'none';
     if (U.v && U.rate !== 1) { sameVideos(U.v).forEach((x) => { try { x.playbackRate = 1; } catch {} }); U.rate = 1; }
-    if (U.S) { U.S = null; U.v = null; U.paused = false; U.hold = false; resumeAll(); }
+    if (U.key) { U.key = null; U.S = null; U.v = null; U.vm = false; U.paused = false; U.hold = false; resumeAll(); }
   }
 
   function tick() {
     if (settings.resultsPlayer === false || !document.body) return hide();
-    const S = pickSession(), v = S && pickVideo();
-    if (!S || !v) return hide();
-    if (U.S !== S) { U.S = S; U.paused = false; U.hold = false; U.sitePausedMs = 0; }
-    U.v = v;
-    const ctx = S.ctx, dur = v.duration, pos = position(S);
+    let S = pickSession(), v = S && pickVideo(), vm = false;
+    if (!S || !v) { v = pickReplay(); if (!v) return hide(); S = null; vm = true; }
+    const key = S || v;
+    if (U.key !== key) { U.key = key; U.paused = false; U.hold = false; U.sitePausedMs = 0; U.bigMs = 0; }
+    U.S = S; U.v = v; U.vm = vm;
+    const dur = v.duration;
+    let pos;
     const b = ensureBar();
     if (b.el.style.display === 'none') b.el.style.display = '';
 
+    if (vm) { U.paused = v.paused && !v.ended; pos = v.currentTime; }
+    else {
+    const ctx = S.ctx; pos = position(S);
     if (!U.paused && !U.seeking) {
       const loading = v.seeking || v.readyState < 3;
       const sitePaused = v.paused && !v.ended && pos < dur - 0.3;
@@ -276,6 +311,8 @@
         if (Math.abs(1 + k - U.rate) > 0.012 && performance.now() - (U.rateAt || 0) > 800) { U.rateAt = performance.now(); U.rate = 1 + k; sameVideos(v).forEach((x) => { try { x.playbackRate = U.rate; } catch {} }); }
       }
     } else if (U.rate !== 1 && (U.paused || U.hold || v.ended)) { U.rate = 1; sameVideos(v).forEach((x) => { try { x.playbackRate = 1; } catch {} }); }
+
+    }
 
     const shown = Math.min(pos, dur);
     if (!U.dragging) { b.rng.value = String(Math.round(shown / dur * 1000)); b.rng.style.setProperty('--p', (shown / dur * 100).toFixed(1) + '%'); b.tm.textContent = fmt(shown) + ' / ' + fmt(dur); }

@@ -215,6 +215,7 @@
         super(...a);
         try {
           if (String(a[0]).includes('/api/rooms/socket')) {
+            this.addEventListener('message', () => { VXP.wsAt = performance.now(); });
             this.addEventListener('message', (e) => {
               if (typeof e.data !== 'string' || !e.data.includes('"room-state"')) return;
               try { const j = JSON.parse(e.data); if (j.type === 'room-state' && j.room) ingestRoom(j.room); } catch {}

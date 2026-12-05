@@ -38,7 +38,7 @@ src/
     automation.js             Advanced mode: per-take effect curves over time (params.auto), blended from pre-rendered parameter levels; VX_AUTO_ENABLED lists active params
     automation-ui.js          Advanced mode window under the track (ghost waveform + editable curve)
     results-top.js            «Топ актёров» (average line score) panel left of the results card
-    results-player.js         Results-screen player: hooks site AudioBufferSource.start, pause/seek bar, video follows audio clock, audio waits when video stalls (setting resultsPlayer)
+    results-player.js         Results-screen player: hooks site AudioBufferSource.start, pause/seek bar, video follows audio clock, audio waits when video stalls (settings resultsPlayer, keepPlaying); also replay mode for the site's recorded webm and ignoring site pauses right after room-socket messages (VXP.wsAt)
     game-audio.js             Game hooks, microphone, Web Audio, capture, player
     track-editor.js           Segment model and canvas track editor
     ui-controls.js            CSS, reusable controls, meters, toasts
