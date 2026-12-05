@@ -30,6 +30,8 @@
     auto: ['Авто — язык браузера', 'Auto — browser language'], colors: ['Цвета размеров в библиотеке модов', 'Mod library size colors'],
     shared: ['Настройки общие с модом и применяются на открытых страницах Voxalike.', 'Settings are shared with the mod and apply to open Voxalike pages.'],
     backgrounds: ['Свои фоны', 'Custom backgrounds'], enabled: ['Включить фоны', 'Enable backgrounds'], upload: ['Загрузить изображения', 'Upload images'],
+    dropHint: ['Перетащите изображения сюда · до 40 МБ каждое', 'Drop images here · up to 40 MB each'],
+    uploadResult: ['Добавлено: {count}. Не удалось загрузить: {failed}.', 'Added: {count}. Failed to upload: {failed}.'],
     clear: ['Снять выбор', 'Clear selection'], empty: ['Пока нет фонов. Загрузите изображения до 40 МБ каждое.', 'No backgrounds yet. Upload images up to 40 MB each.'],
     remove: ['Удалить', 'Delete'], select: ['Выбрать', 'Select'], deleteConfirm: ['Удалить фон «{name}»?', 'Delete background “{name}”?'],
     mode: ['Подгонка под экран', 'Fit to screen'], modeAuto: ['Авто (умная подгонка)', 'Auto (smart fit)'], cover: ['Заполнить экран', 'Fill screen'],
@@ -234,6 +236,43 @@
       updates.postMessage('changed'); await refreshImages();
     }
   }
+  async function uploadFiles(files) {
+    if (!ready || busy || !files.length) return;
+    return run(async () => {
+      let count = 0, failed = 0;
+      for (const file of files) {
+        try { await putImages([await makeImage(file, file.name)]); count++; }
+        catch (error) { failed++; console.warn('[VXP popup] image upload', error); }
+      }
+      if (failed) status('uploadResult', { count, failed }, true);
+      else status('uploaded', { count });
+    });
+  }
+  function bindImageDrop(zone, upload = uploadFiles) {
+    let depth = 0;
+    const reset = () => { depth = 0; zone.classList.toggle('drag-over', false); };
+    const isFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files');
+    zone.addEventListener('dragenter', event => {
+      event.preventDefault();
+      if (isFiles(event) && ready && !busy) { depth++; zone.classList.toggle('drag-over', true); }
+    });
+    zone.addEventListener('dragover', event => {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = isFiles(event) && ready && !busy ? 'copy' : 'none';
+    });
+    zone.addEventListener('dragleave', event => {
+      event.preventDefault();
+      if (--depth <= 0) reset();
+    });
+    zone.addEventListener('drop', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      reset();
+      // Capture File objects before any await/rerender invalidates the drag data store.
+      const files = Array.from(event.dataTransfer?.files || []);
+      if (ready && !busy && files.length) return upload(files);
+    });
+  }
   async function exportImages() {
     const all = await request('bg.list'), exported = [];
     for (const item of all) {
@@ -257,15 +296,14 @@
     container.append(grid, checkbox('colors', values.vxpModSizeColors !== false, value => save({ vxpModSizeColors: value })), hint('shared'));
   });
   register('settings', 'backgrounds', container => {
+    container.className = 'background-drop';
+    bindImageDrop(container);
+    container.append(el('p', { class: 'drop-hint' }, t('dropHint')));
     container.append(checkbox('enabled', bg().enabled !== false, value => saveBackground('enabled', value)));
     const upload = el('input', { type: 'file', accept: IMAGE_ACCEPT, multiple: '', hidden: '', onchange: () => {
       const files = Array.from(upload.files);
-      if (!files.length) return;
-      run(async () => {
-        let count = 0;
-        for (const file of files) { await putImages([await makeImage(file, file.name)]); count++; }
-        status('uploaded', { count });
-      });
+      upload.value = '';
+      uploadFiles(files);
     } });
     container.append(upload, el('div', { class: 'row' }, button('upload', () => chooseFile(upload, 'gallery')), button('clear', () => run(async () => { await saveBackground('current', ''); await saveBackground('currentName', ''); }))));
     if (persistentPicker) container.append(hint('fileTabHint'));

@@ -64,7 +64,8 @@ function harness(firefox = false, tab = false) {
   const onChanged = between('  api.storage.onChanged.addListener(', "  addEventListener('pagehide'");
   vm.runInContext(prefix + validation + '\n function render() {}\n' + onChanged + `
     globalThis.test = { KEYS, strings, themes, IMAGE_MIME, request, encodeImage, decodeWire, decodeImage,
-      validateSettings, importSettings, chooseFile, run, makeImage, putImages, refreshImages, exportImages, objectUrl, releaseUrls, mergeInitialSettings,
+      validateSettings, importSettings, bindImageDrop, uploadFiles, chooseFile, run, makeImage, putImages, refreshImages, exportImages, objectUrl, releaseUrls, mergeInitialSettings,
+      setDropState: (loaded, working) => { ready = loaded; busy = working; },
       state: () => ({ values, records, busy, pendingImages }),
       broadcast: () => updates.onmessage(),
       startup: async () => { mergeInitialSettings(await storage('get', KEYS)); ready = true; applyTheme(); await refreshImages(); }
@@ -234,6 +235,30 @@ function testLayoutRules() {
 }
 async function main() {
   await testNavigation(); testLayoutRules();
+  {
+    const h = harness(true), handlers = {}, dropped = [];
+    let highlighted = false;
+    const zone = { addEventListener(type, fn) { handlers[type] = fn; }, classList: { toggle(key, value) { highlighted = value; } } };
+    h.test.bindImageDrop(zone, files => dropped.push(files));
+    const file = new Blob(['test'], { type: 'image/png' });
+    const event = (types = ['Files'], files = [file]) => ({
+      dataTransfer: { types, files }, prevented: false, stopped: false,
+      preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; }
+    });
+    h.test.setDropState(true, false);
+    handlers.dragenter(event()); handlers.dragenter(event());
+    handlers.dragleave(event()); assert.equal(highlighted, true, 'Nested children must not clear highlight');
+    const over = event(); handlers.dragover(over); assert.equal(over.dataTransfer.dropEffect, 'copy');
+    const drop = event(); handlers.drop(drop);
+    assert(drop.prevented && drop.stopped); assert.equal(highlighted, false);
+    assert.equal(dropped.length, 1); assert.equal(dropped[0][0], file);
+    const link = event(['text/uri-list'], []); handlers.drop(link);
+    assert(link.prevented); assert.equal(dropped.length, 1, 'URLs must not be loaded or fetched');
+    h.test.setDropState(true, true); handlers.drop(event());
+    assert.equal(dropped.length, 1, 'Busy uploads reject new drops');
+    h.test.setDropState(false, false); handlers.drop(event());
+    assert.equal(dropped.length, 1, 'Uninitialized storage rejects drops');
+  }
   for (const [firefox, tab] of [[false, false], [true, false], [true, true]]) {
     const h = harness(firefox, tab);
     let clicks = 0;
