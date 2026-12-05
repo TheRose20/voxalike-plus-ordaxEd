@@ -101,11 +101,6 @@
     let root = null, layers = [], shade = null, front = 0, shownId = '';
     function ensureRoot() {
       if (root && root.isConnected) return;
-      if (!document.getElementById('vxp-bgf')) { // фильтр «чёрное → прозрачное» для больших картинок сайта с чёрным фоном
-        const f = document.createElement('div'); f.id = 'vxp-bgf'; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
-        f.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"><filter id="vxp-keyblack" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  6 6 6 0 -0.15"/></filter></svg>';
-        (document.body || document.documentElement).append(f);
-      }
       const mk = () => h('div', { class: 'vxp-bgl' }, h('div', { class: 'fill' }), h('div', { class: 'fit' }));
       layers = [mk(), mk()]; shade = h('div', { class: 'vxp-bgshade' });
       root = h('div', { id: 'vxp-bg', 'aria-hidden': 'true' }, layers[0], layers[1], shade);
@@ -163,7 +158,7 @@
       document.documentElement.style.setProperty('--vxp-bgk', String(1 - st.ui / 100));
       document.documentElement.style.setProperty('--vxp-bgblur', st.blur + 'px');
       document.documentElement.classList.toggle('vxp-bgglass', active && (st.ui > 0 || st.blur > 0));
-      if (!active) { document.querySelectorAll('[data-vxp-clr],[data-vxp-pn],[data-vxp-clrb],[data-vxp-bl]').forEach((e) => { e.removeAttribute('data-vxp-bl'); e.removeAttribute('data-vxp-clr'); e.removeAttribute('data-vxp-pn'); e.removeAttribute('data-vxp-clrb'); e.style.removeProperty('--vxp-pc'); marked.delete(e); }); return; }
+      if (!active) { document.querySelectorAll('[data-vxp-clr],[data-vxp-pn],[data-vxp-clrb]').forEach((e) => { e.removeAttribute('data-vxp-clr'); e.removeAttribute('data-vxp-pn'); e.removeAttribute('data-vxp-clrb'); e.style.removeProperty('--vxp-pc'); marked.delete(e); }); return; }
       for (const host of [document.documentElement, document.body]) {
         if (!host || marked.has(host)) continue;
         for (const ps of ['::before', '::after']) { const p = getComputedStyle(host, ps); if (p.content !== 'none' && (p.position === 'fixed' || p.position === 'absolute') && ((p.backgroundImage && p.backgroundImage !== 'none') || alphaOf(p.backgroundColor) > 0.3)) { host.setAttribute('data-vxp-clrb', ''); marked.add(host); } }
@@ -175,10 +170,6 @@
         if (--budget < 0) break;
         const tn = el.tagName.toUpperCase();
         if (marked.has(el) || ours(el)) continue;
-        if (tn === 'IMG' || tn === 'CANVAS' || tn === 'SVG' || tn === 'VIDEO') { // крупные картинки сайта с чёрным фоном: смешиваем так, что чёрное становится прозрачным
-          const rr = el.getBoundingClientRect(); if (rr.width >= vw * 0.5 && rr.height >= vh * 0.4) { el.setAttribute('data-vxp-bl', ''); marked.add(el); }
-          continue;
-        }
         if (SKIP.has(tn)) continue;
         const r = el.getBoundingClientRect(); if (r.width < 80 || r.height < 30) continue;
         const cs = getComputedStyle(el);
@@ -189,11 +180,11 @@
           for (const ps of ['::before', '::after']) { const p = getComputedStyle(el, ps); if (p.content !== 'none' && (p.position === 'fixed' || p.position === 'absolute') && p.backgroundImage && p.backgroundImage !== 'none') { el.setAttribute('data-vxp-clrb', ''); marked.add(el); } }
           continue;
         }
-        if (hasImg) { if (r.width >= vw * 0.8 && r.height >= vh * 0.4) { el.setAttribute('data-vxp-bl', ''); marked.add(el); } continue; }
+        if (hasImg) continue;
         const a = alphaOf(cs.backgroundColor);
         if (a >= 0.2) { el.style.setProperty('--vxp-pc', cs.backgroundColor); el.setAttribute('data-vxp-pn', ''); marked.add(el); }
       }
-      // запасной проход: смотрим, что реально лежит поверх экрана, и убираем сплошные заливки / «выключаем» чёрное у картинок
+      // запасной проход: смотрим, что реально лежит поверх экрана, и убираем сплошные заливки
       try {
         const seen = new Set();
         for (let gx = 1; gx <= 7; gx++) for (let gy = 1; gy <= 5; gy++) {
@@ -201,11 +192,11 @@
             if (seen.has(el)) continue; seen.add(el);
             if (el === document.documentElement || el === document.body || ours(el)) continue;
             const r = el.getBoundingClientRect(); if (r.width * r.height < vw * vh * 0.22) continue;
-            for (const ps of ['::before', '::after']) { const p = getComputedStyle(el, ps); if (p.content !== 'none' && ((p.backgroundImage && p.backgroundImage !== 'none') || alphaOf(p.backgroundColor) > 0.3) && !el.hasAttribute('data-vxp-clrb')) { el.setAttribute('data-vxp-clrb', ''); marked.add(el); } }
             const tn = el.tagName.toUpperCase();
-            if (tn === 'IMG' || tn === 'CANVAS' || tn === 'SVG' || tn === 'VIDEO') { if (!el.hasAttribute('data-vxp-bl')) { el.setAttribute('data-vxp-bl', ''); marked.add(el); } continue; }
+            if (tn === 'IMG' || tn === 'CANVAS' || tn === 'SVG' || tn === 'VIDEO') continue;
+            for (const ps of ['::before', '::after']) { const p = getComputedStyle(el, ps); if (p.content !== 'none' && ((p.backgroundImage && p.backgroundImage !== 'none') || alphaOf(p.backgroundColor) > 0.3) && !el.hasAttribute('data-vxp-clrb')) { el.setAttribute('data-vxp-clrb', ''); marked.add(el); } }
             const cs = getComputedStyle(el);
-            if (cs.backgroundImage && cs.backgroundImage !== 'none') { if (!el.hasAttribute('data-vxp-bl')) { el.setAttribute('data-vxp-bl', ''); marked.add(el); } continue; }
+            if (cs.backgroundImage && cs.backgroundImage !== 'none') continue;
             if (alphaOf(cs.backgroundColor) > 0 && !el.hasAttribute('data-vxp-clr')) { el.removeAttribute('data-vxp-pn'); el.setAttribute('data-vxp-clr', ''); marked.add(el); }
           }
         }
@@ -423,7 +414,6 @@
 .vxp-bgshade{position:absolute;inset:0;background:#000;opacity:.2;transition:opacity .25s linear}
 html.vxp-bgon{background:#05070b!important}
 html.vxp-bgon body,html.vxp-bgon #root,html.vxp-bgon #root>main,html.vxp-bgon .app-shell{background:none!important;background-color:transparent!important}
-html.vxp-bgon [data-vxp-bl]{filter:url(#vxp-keyblack)!important}
 html.vxp-bgon .menu-shell,html.vxp-bgon .menu-home-scroll,html.vxp-bgon .menu-playfield,html.vxp-bgon .halloween-home{background:none!important;background-color:transparent!important}
 html.vxp-bgon .menu-shell::before,html.vxp-bgon .menu-shell::after,html.vxp-bgon .menu-home-scroll::before,html.vxp-bgon .menu-home-scroll::after,html.vxp-bgon .menu-playfield::before,html.vxp-bgon .menu-playfield::after{background:none!important;background-image:none!important;content:none!important}
 html.vxp-bgon [data-vxp-clr]{background:none!important;background-color:transparent!important}
