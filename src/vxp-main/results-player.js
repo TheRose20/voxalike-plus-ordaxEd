@@ -48,19 +48,34 @@
     return nStop.apply(this, arguments);
   };
 
-  /* Сайт ставит просмотр на паузу, когда от сервера приходят сообщения о других игроках (выход/вход), а потом перезагружает ролик.
-     Паузу, которую код сайта вызывает сразу после такого сообщения (мы её не нажимали), пропускаем. Только для готового ролика с собственным звуком. */
-  const nPause = HTMLMediaElement.prototype.pause;
-  HTMLMediaElement.prototype.pause = function () {
+  /* Сайт ставит просмотр на паузу и перематывает его назад, когда от сервера приходят сообщения о других игроках (выход/вход/досмотрел),
+     а потом перезагружает ролик. Паузу и перемотку назад, которые код сайта делает сразу после такого сообщения (мы их не вызывали), пропускаем.
+     Только для ролика на экране премьеры. */
+  const KEEP_MS = 1500;
+  const siteGuard = (el) => {
     try {
       const now = performance.now();
-      if (settings.resultsPlayer !== false && settings.keepPlaying !== false && this instanceof HTMLVideoElement && !this.paused && !this.ended && !this.muted
-        && now >= U.quietUntil && VXP.wsAt && now - VXP.wsAt < 500 && /^blob:/.test(this.currentSrc || this.src || '') && this.duration >= 5 && this.closest && this.closest('.dub-premiere-panel')) {
-        U.ignored = (U.ignored || 0) + 1; return;
-      }
-    } catch {}
+      return settings.resultsPlayer !== false && settings.keepPlaying !== false && el instanceof HTMLVideoElement && !U.own
+        && now >= U.quietUntil && VXP.wsAt && now - VXP.wsAt < KEEP_MS && /^blob:/.test(el.currentSrc || el.src || '')
+        && el.duration >= 5 && el.closest && !!el.closest('.dub-premiere-panel');
+    } catch { return false; }
+  };
+  const nPause = HTMLMediaElement.prototype.pause;
+  HTMLMediaElement.prototype.pause = function () {
+    if (!this.paused && !this.ended && siteGuard(this)) { U.ignored = (U.ignored || 0) + 1; return; }
     return nPause.apply(this, arguments);
   };
+  try {
+    const ct = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+    if (ct && ct.set) Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+      configurable: true, enumerable: ct.enumerable, get: ct.get,
+      set(v) {
+        try { if (!this.paused && !this.ended && v < this.currentTime - 0.5 && siteGuard(this)) { U.ignoredSeek = (U.ignoredSeek || 0) + 1; return; } } catch {}
+        return ct.set.call(this, v);
+      },
+    });
+  } catch {}
+  const setCT = (x, t) => { U.own = true; try { x.currentTime = t; } catch {} U.own = false; };
 
   /* Сайт параллельно записывает показ (скрытые видео + MediaRecorder). Их надо ставить на паузу вместе с показом и не трогать скоростью/перемоткой,
      иначе в готовый ролик попадут паузы и сбитая скорость. Запоминаем, что сайт брал в captureStream и какие записи идут. */
@@ -180,7 +195,7 @@
   }
 
   /* ---------- состояние и управление ---------- */
-  const U = { S: null, v: null, paused: false, hold: false, mine: new Set(), dragging: false, seeking: false, sitePausedMs: 0, rate: 1, quietUntil: 0, recPaused: new Set(), sidePaused: new Set() };
+  const U = { own: false, S: null, v: null, paused: false, hold: false, mine: new Set(), dragging: false, seeking: false, sitePausedMs: 0, rate: 1, quietUntil: 0, recPaused: new Set(), sidePaused: new Set() };
   /* Сайт при событии pause/play у ролика перезапускает показ (виден по логу: pause → emptied → loadstart). Наши паузы до сайта не пропускаем. */
   for (const t of ['pause', 'play']) window.addEventListener(t, (e) => { if (performance.now() < U.quietUntil && e.target instanceof HTMLVideoElement) e.stopImmediatePropagation(); }, true);
   const ctxOf = () => { const s = new Set(); byCtx.forEach((S) => { if (S.ctx.state !== 'closed') s.add(S.ctx); }); return s; };
@@ -237,14 +252,14 @@
 
   async function seekTo(t) {
     const S = U.S, v = U.v; if (!v || U.seeking || (!S && !U.vm)) return;
-    if (U.vm) { try { v.currentTime = Math.max(0, Math.min(t, v.duration - 0.05)); } catch {} return; }
+    if (U.vm) { setCT(v, Math.max(0, Math.min(t, v.duration - 0.05))); return; }
     if (recorders.size) return;                              // идёт запись показа: перемотка испортила бы готовый ролик
     t = Math.max(0, Math.min(t, (v.duration || S.dur) - 0.05));
     U.seeking = true;
     try {
       await suspendAll();
       reschedule(S, t);
-      for (const x of sameVideos(v)) { try { x.currentTime = t; } catch {} }
+      for (const x of sameVideos(v)) setCT(x, t);
       U.hold = true;
     } finally { U.seeking = false; }
   }
@@ -253,7 +268,7 @@
     U.quietUntil = performance.now() + 800;
     if (U.vm) {
       if (p) { try { v.pause(); } catch {} }
-      else { try { if (v.ended || v.currentTime >= v.duration - 0.15) v.currentTime = 0; v.play().catch(() => {}); } catch {} }
+      else { try { if (v.ended || v.currentTime >= v.duration - 0.15) setCT(v, 0); v.play().catch(() => {}); } catch {} }
       return;
     }
     if (p) { U.paused = true; sameVideos(v).forEach((x) => { try { x.pause(); } catch {} }); pauseRecording(); suspendAll(); }
@@ -333,7 +348,7 @@
     if (!U.paused && !U.hold && !U.seeking && ctx.state === 'running' && !v.paused && v.readyState >= 3) {
       const err = pos - v.currentTime;
       U.bigMs = Math.abs(err) > 0.6 ? (U.bigMs || 0) + 100 : 0;
-      if (U.bigMs >= 1200 && pos < dur - 0.5) { U.bigMs = 0; sameVideos(v).forEach((x) => { try { x.currentTime = pos + 0.05; } catch {} }); }
+      if (U.bigMs >= 1200 && pos < dur - 0.5) { U.bigMs = 0; sameVideos(v).forEach((x) => setCT(x, pos + 0.05)); }
       else if (U.bigMs === 0) {
         const k = Math.abs(err) < 0.06 ? 0 : Math.max(-0.05, Math.min(0.05, err * 0.25));
         if (Math.abs(1 + k - U.rate) > 0.012 && performance.now() - (U.rateAt || 0) > 800) { U.rateAt = performance.now(); U.rate = 1 + k; sameVideos(v).forEach((x) => { try { x.playbackRate = U.rate; } catch {} }); }
