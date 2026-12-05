@@ -158,6 +158,7 @@
       document.documentElement.style.setProperty('--vxp-bgk', String(1 - st.ui / 100));
       document.documentElement.style.setProperty('--vxp-bgblur', st.blur + 'px');
       document.documentElement.classList.toggle('vxp-bgglass', active && (st.ui > 0 || st.blur > 0));
+      document.documentElement.classList.toggle('vxp-bgblur', active && st.blur > 0);
       if (!active) { document.querySelectorAll('[data-vxp-clr],[data-vxp-pn],[data-vxp-clrb]').forEach((e) => { e.removeAttribute('data-vxp-clr'); e.removeAttribute('data-vxp-pn'); e.removeAttribute('data-vxp-clrb'); e.style.removeProperty('--vxp-pc'); marked.delete(e); }); return; }
       for (const host of [document.documentElement, document.body]) {
         if (!host || marked.has(host)) continue;
@@ -419,7 +420,9 @@ html.vxp-bgon .menu-shell::before,html.vxp-bgon .menu-shell::after,html.vxp-bgon
 html.vxp-bgon [data-vxp-clr]{background:none!important;background-color:transparent!important}
 html.vxp-bgon [data-vxp-clrb]::before,html.vxp-bgon [data-vxp-clrb]::after{background:none!important;background-image:none!important}
 html.vxp-bgglass [data-vxp-pn]{background-color:color-mix(in srgb,var(--vxp-pc) calc(var(--vxp-bgk,1)*100%),transparent)!important}
-html.vxp-bgglass [data-vxp-pn]{-webkit-backdrop-filter:blur(var(--vxp-bgblur,0px));backdrop-filter:blur(var(--vxp-bgblur,0px))}
+html.vxp-bgglass [data-vxp-pn]{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Even blur(0px) creates a stacking context; keep the account menu's topbar unfiltered. */
+html.vxp-bgblur [data-vxp-pn]:not(.game-topbar){-webkit-backdrop-filter:blur(var(--vxp-bgblur,0px));backdrop-filter:blur(var(--vxp-bgblur,0px))}
 html.vxp-bgon header.hero.workshop-hero{min-height:clamp(240px,34vh,380px)!important;padding:30px 36px!important;filter:none!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;background-image:none!important;background-color:transparent!important;background:radial-gradient(ellipse at 50% 50%,rgba(6,9,15,calc(var(--vxp-bgk,.8)*.1*var(--vxp-wkh,1))),rgba(6,9,15,calc(var(--vxp-bgk,.8)*.34*var(--vxp-wkh,1))))!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:18px!important;-webkit-backdrop-filter:blur(var(--vxp-bgblur,0px));backdrop-filter:blur(var(--vxp-bgblur,0px));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 40px rgba(0,0,0,.22)}
 html.vxp-bgon header.hero.workshop-hero::before,html.vxp-bgon header.hero.workshop-hero::after{background:none!important;background-image:none!important}
 html.vxp-bgon header.hero.workshop-hero .hero-copy{text-align:center!important;margin:0 auto!important}
