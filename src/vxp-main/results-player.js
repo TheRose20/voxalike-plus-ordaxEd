@@ -252,7 +252,10 @@
       const loading = v.seeking || v.readyState < 3;
       const sitePaused = v.paused && !v.ended && pos < dur - 0.3;
       U.sitePausedMs = sitePaused && !loading ? U.sitePausedMs + 100 : 0;
-      const stalled = !v.ended && (loading || (sitePaused && U.sitePausedMs < 2500));
+      if (sitePaused && U.sitePausedMs >= 2500) {          // сайт сам остановил ролик (например, пропала связь): замораживаем и звук, дальше — по кнопке ▶
+        U.paused = true; U.hold = false; suspendAll(); return;
+      }
+      const stalled = !v.ended && (loading || sitePaused);
       if (stalled) { U.hold = true; if (ctx.state === 'running') suspendAll(); }
       else if (U.hold) { U.hold = false; resumeAll(); }
     }
