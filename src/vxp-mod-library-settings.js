@@ -6,7 +6,14 @@
   const operations = new Set(['settings.get', 'settings.set', 'settings.patch', 'bg.list', 'bg.get', 'bg.put', 'bg.delete']);
   const send = data => window.postMessage({ channel, from: 'extension', ...data }, location.origin);
   const changed = {};
-  function publishColors(value) { document.documentElement?.setAttribute('data-vxp-mod-size-colors', value === false ? 'off' : 'on'); }
+  const colorKeys = ['vxpModSizeColors', 'vxpModSizeBackgroundColors'];
+  const colorValues = {};
+  function publishColors() {
+    const root = document.documentElement;
+    if (!root) return;
+    root.setAttribute('data-vxp-mod-size-colors', colorValues.vxpModSizeColors === false ? 'off' : 'on');
+    root.setAttribute('data-vxp-mod-size-background-colors', colorValues.vxpModSizeBackgroundColors === true ? 'on' : 'off');
+  }
 
   window.addEventListener('message', async e => {
     const d = e.data;
@@ -30,18 +37,21 @@
   api.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     const values = {};
-    for (const k of ['vxpTheme', 'vxpLang', 'vxpBgSettings', 'vxpModSizeColors', 'vxpSettings', 'vxpFxSettings', 'vxpLobbySettings']) {
+    for (const k of ['vxpTheme', 'vxpLang', 'vxpBgSettings', 'vxpModSizeColors', 'vxpModSizeBackgroundColors', 'vxpSettings', 'vxpFxSettings', 'vxpLobbySettings']) {
       if (k in changes) { changed[k] = true; values[k] = changes[k].newValue; }
     }
-    if ('vxpModSizeColors' in values) publishColors(values.vxpModSizeColors);
+    for (const key of colorKeys) if (key in values) colorValues[key] = values[key];
+    publishColors();
     if (Object.keys(values).length) send({ event: 'settings', values });
   });
-  api.storage.local.get('vxpModSizeColors').then(values => {
-    if (!changed.vxpModSizeColors) publishColors(values.vxpModSizeColors);
+  publishColors();
+  api.storage.local.get(colorKeys).then(values => {
+    for (const key of colorKeys) if (!changed[key]) colorValues[key] = values[key];
+    publishColors();
   }, error => console.warn('[VXP] storage', error));
   if (!document.documentElement) {
     const observer = new MutationObserver(() => {
-      if (document.documentElement) { observer.disconnect(); api.storage.local.get('vxpModSizeColors').then(v => publishColors(v.vxpModSizeColors), () => {}); }
+      if (document.documentElement) { observer.disconnect(); publishColors(); }
     });
     observer.observe(document, { childList: true });
   }

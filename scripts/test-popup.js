@@ -64,7 +64,7 @@ function harness(firefox = false, tab = false) {
   const onChanged = between('  api.storage.onChanged.addListener(', "  addEventListener('pagehide'");
   vm.runInContext(prefix + validation + '\n function render() {}\n' + onChanged + `
     globalThis.test = { KEYS, strings, themes, IMAGE_MIME, request, encodeImage, decodeWire, decodeImage,
-      validateSettings, importSettings, bindImageDrop, uploadFiles, chooseFile, run, makeImage, putImages, refreshImages, exportImages, objectUrl, releaseUrls, mergeInitialSettings,
+      validateSettings, importSettings, exportSettings, bindImageDrop, uploadFiles, chooseFile, run, makeImage, putImages, refreshImages, exportImages, objectUrl, releaseUrls, mergeInitialSettings,
       setDropState: (loaded, working) => { ready = loaded; busy = working; },
       state: () => ({ values, records, busy, pendingImages }),
       broadcast: () => updates.onmessage(),
@@ -166,6 +166,11 @@ async function testNavigation() {
   const titles = () => content.querySelectorAll('h2').map(node => node.children.join(''));
   const tabs = h.subnav.querySelectorAll('[role=tab]');
   assert.deepEqual(titles(), ['Appearance & language']);
+  const colorInputs = content.querySelectorAll('input');
+  assert.equal(colorInputs.length, 2);
+  assert.equal(colorInputs[0].checked, true);
+  assert.equal(colorInputs[1].checked, false);
+  assert.equal(content.querySelectorAll('label')[2].children[1].children[0], 'Mod size background colors');
   for (const [index, expected] of [[1, ['Custom backgrounds']], [2, ['Background appearance']], [3, ['Backup', 'Extension updates']]]) {
     tabs[index].dispatch('click');
     assert.deepEqual(titles(), expected);
@@ -306,14 +311,17 @@ async function main() {
     if (firefox) h.api.storage.local = { get: () => new Promise(resolve => { finish = resolve; }) };
     else h.api.storage.local = { get: (_keys, callback) => { finish = callback; } };
     const startup = t.startup();
-    h.change({ vxpTheme: { newValue: 'light' }, vxpLang: { newValue: 'en' }, vxpFxSettings: { newValue: { mix: 42 } }, vxpLobbySettings: { newValue: undefined } });
+    h.change({ vxpTheme: { newValue: 'light' }, vxpLang: { newValue: 'en' }, vxpModSizeBackgroundColors: { newValue: true }, vxpFxSettings: { newValue: { mix: 42 } }, vxpLobbySettings: { newValue: undefined } });
     h.change({ vxpTheme: { newValue: 'gold' } }, 'sync');
-    finish({ vxpTheme: 'ordax', vxpLang: 'ru', vxpModSizeColors: false, vxpFxSettings: { mix: 0 }, vxpLobbySettings: { old: true } });
+    finish({ vxpTheme: 'ordax', vxpLang: 'ru', vxpModSizeColors: false, vxpModSizeBackgroundColors: false, vxpFxSettings: { mix: 0 }, vxpLobbySettings: { old: true } });
     await startup;
     const state = t.state().values;
     assert.equal(state.vxpTheme, 'light'); assert.equal(state.vxpLang, 'en');
     assert.equal(state.vxpModSizeColors, false); assert.equal(state.vxpFxSettings.mix, 42);
     assert.equal(state.vxpLobbySettings, undefined, 'Deletion events must also beat startup snapshot');
+    assert.equal(state.vxpModSizeBackgroundColors, true, 'Live background toggle beats stale startup snapshot independently');
+    h.change({ vxpModSizeBackgroundColors: { newValue: undefined } });
+    assert.equal(state.vxpModSizeBackgroundColors, undefined);
     t.objectUrl(original); assert.equal(h.blobs.size, 1); t.releaseUrls(); assert.equal(h.blobs.size, 0);
     // Runtime notifications refresh when idle, ignore unrelated events, and coalesce when busy.
     let before = h.calls.length;
@@ -334,6 +342,19 @@ async function main() {
     assert.equal(t.state().pendingImages, true); assert.equal(h.calls.length, before);
     release(); await task;
     assert.equal(h.calls.length, before + 1); assert.equal(t.state().pendingImages, false);
+    h.api.storage.local.get = firefox ? async () => ({ ...h.preferences }) : (_keys, callback) => callback({ ...h.preferences });
+    assert.equal((await t.exportSettings()).vxpModSizeBackgroundColors, false, 'Missing export key defaults OFF');
+    for (const enabled of [true, false]) {
+      await t.importSettings({ vxpModSizeColors: !enabled, vxpModSizeBackgroundColors: enabled });
+      const exportedSettings = JSON.parse(JSON.stringify(await t.exportSettings()));
+      await t.importSettings({ vxpModSizeBackgroundColors: !enabled });
+      await t.importSettings(exportedSettings);
+      assert.equal(t.state().values.vxpModSizeBackgroundColors, enabled);
+      assert.equal(t.state().values.vxpModSizeColors, !enabled);
+    }
+    await t.importSettings({ vxpModSizeBackgroundColors: true });
+    await t.importSettings({ vxpTheme: 'cyan' });
+    assert.equal(h.preferences.vxpModSizeBackgroundColors, false, 'Older backups reset background colors OFF');
     // Use the actual backend sanitizer: null EQ bands must never be stored as-is.
     const malformed = { vxpSettings: { gainDb: 99, fx: { eq: Array(6).fill(null) } }, vxpLobbySettings: { mode: 'new' } };
     h.preferences.vxpSettings = { collapsed: { old: true }, gainDb: -10 };
@@ -354,7 +375,7 @@ async function main() {
     assert.equal(t.state().values.vxpTheme, 'cyan', 'Write queue recovers after rejected import');
   }
   const { test: t } = harness();
-  const valid = { vxpTheme: 'rainbow', vxpLang: 'auto', vxpModSizeColors: true,
+  const valid = { vxpTheme: 'rainbow', vxpLang: 'auto', vxpModSizeColors: true, vxpModSizeBackgroundColors: false,
     vxpSettings: {}, vxpFxSettings: { mix: 50 }, vxpLobbySettings: { expanded: true },
     vxpBgSettings: { enabled: false, current: '', currentName: '', mode: 'fit', dim: 90, blur: 24, workshop: { hero: 100 } } };
   assert.equal(t.validateSettings(valid), valid);
@@ -364,6 +385,10 @@ async function main() {
     { vxpBgSettings: { workshop: { panels: -1 } } }, { vxpBgSettings: { current: 3 } }]) {
     assert.throws(() => t.validateSettings(bad), /invalidBackup/);
   }
+  for (const key of ['vxpModSizeColors', 'vxpModSizeBackgroundColors']) {
+    for (const value of [undefined, null, 0, 1, 'true', 'false', [], {}]) assert.throws(() => t.validateSettings({ [key]: value }), /invalidBackup/);
+  }
+  assert.deepEqual([...t.strings.backgroundColors], ['Цвет фона модов по размеру', 'Mod size background colors']);
   const backendKeys = JSON.parse(host.match(/const keys = (\[[^;]+\]);/)[1].replace(/'/g, '"'));
   assert.deepEqual([...t.KEYS].sort(), backendKeys.sort());
   const backendMime = host.match(/!\/(\^image[^\n]+?)\/i\.test\(value.type\)/)[1];

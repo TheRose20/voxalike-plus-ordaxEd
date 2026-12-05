@@ -34,3 +34,22 @@ test('Current alias is not double counted and blob bytes are summed without read
   assert.equal(matchRecord(records, '', 'example').id, 'one');
   assert.equal(matchRecord([...records, {...records[0], id: 'two'}], '', 'example'), null);
 });
+
+test('Card background colors have their own opt-in switch and do not replace download progress', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../src/vxp-mod-library.css'), 'utf8');
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  for (const tier of ['white', 'green', 'yellow', 'orange', 'red']) {
+    const rule = rules.find(([, selector]) => selector.trim() === '[data-vxp-size-tier="' + tier + '"]');
+    assert.ok(rule, 'Tier palette must also exist when edge colors are off: ' + tier);
+    assert.match(rule[2], /--vxp-size-color:\s*#/);
+  }
+  const tint = rules.find(([, selector]) => selector.trim().startsWith(':root[data-vxp-mod-size-background-colors="on"]'));
+  assert.ok(tint);
+  assert.equal(tint[1].trim(), ':root[data-vxp-mod-size-background-colors="on"] .saved-pack-card[data-vxp-size-tier]');
+  assert.match(tint[2], /background-color:\s*rgba\(9, 15, 24, var\(--vxp-mod-card-alpha, \.85\)\) !important/);
+  assert.match(tint[2], /background-image:\s*linear-gradient/);
+  assert.match(tint[2], /var\(--vxp-mod-card-tint, 7%\)/);
+  assert.doesNotMatch(tint[2], /opacity:|content:|box-shadow:|border-left:/);
+  assert.match(css, /:root:not\(\[data-vxp-mod-size-colors="off"\]\) \.saved-pack-card\[data-vxp-size-tier\] \{ border-left:/);
+  assert.match(css, /\.saved-pack-card\.vxp-mod-downloading::before\s*\{[\s\S]*?var\(--vxp-mod-progress/);
+});

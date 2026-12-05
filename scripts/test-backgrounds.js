@@ -81,24 +81,45 @@ test('Panel CSS defaults to no backdrop filter and excludes the account topbar f
   assert.ok(!panels.includes('backdrop-filter:blur'));
 });
 
-test('Both scan passes leave the shared main-menu surface and its children untouched', () => {
-  const { context, scan } = createScanner();
-  const oursStart = source.indexOf('    const ours =');
-  const oursEnd = source.indexOf('\n', oursStart);
-  assert.ok(oursStart >= 0 && oursEnd > oursStart);
-  vm.runInContext(source.slice(oursStart, oursEnd), context);
-  let measurements = 0;
-  const makeElement = (tagName) => ({
-    tagName,
-    closest: (selector) => selector.includes('.menu-stage .menu-actions') ? menu : null,
-    getBoundingClientRect: () => { measurements++; return { width: 800, height: 500 }; },
+for (const target of ['.menu-stage .menu-actions', '.mods-shell .mods-manager-layout', '.mods-shell .screen-toolbar>.ghost-button']) {
+  test('Both scan passes leave explicitly styled surfaces untouched: ' + target, () => {
+    const { context, scan } = createScanner();
+    const oursStart = source.indexOf('    const ours =');
+    const oursEnd = source.indexOf('\n', oursStart);
+    assert.ok(oursStart >= 0 && oursEnd > oursStart);
+    vm.runInContext(source.slice(oursStart, oursEnd), context);
+    let measurements = 0;
+    const makeElement = (tagName) => ({
+      tagName,
+      closest: (selector) => selector.includes(target) ? surface : null,
+      getBoundingClientRect: () => { measurements++; return { width: 800, height: 500 }; },
+    });
+    const surface = makeElement('DIV');
+    const child = makeElement('SPAN');
+    context.document.body = { querySelectorAll: () => [surface, child] };
+    context.document.elementsFromPoint = () => [surface, child];
+    scan();
+    assert.equal(measurements, 0);
   });
-  const menu = makeElement('DIV');
-  const child = makeElement('SPAN');
-  context.document.body = { querySelectorAll: () => [menu, child] };
-  context.document.elementsFromPoint = () => [menu, child];
-  scan();
-  assert.equal(measurements, 0);
+}
+
+test('Mod library gradients and the back button use explicit glass surfaces only with custom backgrounds', () => {
+  const panel = declarationsFor('html.vxp-bgon .mods-shell .mod-library-panel');
+  const back = declarationsFor('html.vxp-bgon .mods-shell .screen-toolbar>.ghost-button');
+  const card = declarationsFor('html.vxp-bgon .mods-shell .saved-pack-card');
+  assert.ok(panel.includes('background:rgba(9,15,24,calc(0.9*var(--vxp-bgk,1)))!important;'));
+  assert.ok(back.includes('background:rgba(9,15,24,calc(0.78*var(--vxp-bgk,1)))!important;'));
+  assert.ok(declarationsFor('html.vxp-bgon .mods-shell .mods-manager-layout').includes('background:none!important;'));
+  for (const selector of ['.mod-library-panel', '.screen-toolbar>.ghost-button']) {
+    const base = declarationsFor('html.vxp-bgon .mods-shell ' + selector);
+    const blurred = declarationsFor('html.vxp-bgblur .mods-shell ' + selector);
+    assert.ok(base.includes('backdrop-filter:none;'));
+    assert.ok(blurred.includes('backdrop-filter:blur(var(--vxp-bgblur));'));
+    assert.doesNotMatch(base, /(?:^|;)opacity:/);
+  }
+  assert.ok(card.includes('--vxp-mod-card-alpha:calc(0.85*var(--vxp-bgk,1));'));
+  assert.ok(card.includes('--vxp-mod-card-tint:calc(7%*var(--vxp-bgk,1));'));
+  assert.ok(card.includes('backdrop-filter:none;'));
 });
 
 const menuStart = css.indexOf('/* Main-menu glass');

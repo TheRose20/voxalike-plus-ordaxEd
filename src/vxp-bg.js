@@ -150,8 +150,8 @@
     const SKIP = new Set(['IMG', 'VIDEO', 'CANVAS', 'SVG', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'OPTION', 'AUDIO', 'PATH', 'HTML', 'BODY', 'HEAD', 'SCRIPT', 'STYLE']);
     const marked = new WeakSet();
     const alphaOf = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return 0; const p = m[1].split(/[ ,\/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
-    // The main menu has its own shared glass surface, not independently filtered rows.
-    const ours = (el) => el.closest && el.closest('#vxp-bg,.vxp-bgui,[class^="vxp-"],.menu-stage .menu-actions');
+    // These surfaces own their glass styles; rescanning descendants would stack filters or hide progress overlays.
+    const ours = (el) => el.closest && el.closest('#vxp-bg,.vxp-bgui,[class^="vxp-"],.menu-stage .menu-actions,.mods-shell .mods-manager-layout,.mods-shell .screen-toolbar>.ghost-button');
     let scanT = 0;
     const scanSoon = () => { if (!scanT) scanT = setTimeout(() => { scanT = 0; try { scan(); } catch (e) { console.warn('[Voxalike+OrdaxEd] bg scan', e); } }, 350); };
     function scan() {

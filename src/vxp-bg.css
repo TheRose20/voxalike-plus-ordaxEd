@@ -178,6 +178,45 @@ html.vxp-bgblur [data-vxp-pn]:not(.game-topbar) {
     -webkit-backdrop-filter: blur(var(--vxp-bgblur, 0px));
     backdrop-filter: blur(var(--vxp-bgblur, 0px));
 }
+/* The library uses explicit surfaces because gradient backgrounds bypass the generic scanner. */
+html.vxp-bgon .mods-shell .mods-manager-layout,
+html.vxp-bgon .mods-shell .mods-library-header,
+html.vxp-bgon .mods-shell .mod-library-body,
+html.vxp-bgon .mods-shell .saved-pack-list {
+    background: none !important;
+}
+html.vxp-bgon .mods-shell .mod-library-panel {
+    background: rgba(9, 15, 24, calc(0.9 * var(--vxp-bgk, 1))) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+html.vxp-bgblur .mods-shell .mod-library-panel {
+    -webkit-backdrop-filter: blur(var(--vxp-bgblur));
+    backdrop-filter: blur(var(--vxp-bgblur));
+}
+html.vxp-bgon .mods-shell .saved-pack-card {
+    --vxp-mod-card-alpha: calc(0.85 * var(--vxp-bgk, 1));
+    --vxp-mod-card-tint: calc(7% * var(--vxp-bgk, 1));
+    background: rgba(9, 15, 24, var(--vxp-mod-card-alpha)) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+html.vxp-bgon .mods-shell .mod-search-control,
+html.vxp-bgon .mods-shell .screen-toolbar > .ghost-button {
+    background: rgba(9, 15, 24, calc(0.78 * var(--vxp-bgk, 1))) !important;
+}
+html.vxp-bgon .mods-shell .screen-toolbar > .ghost-button {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+html.vxp-bgblur .mods-shell .screen-toolbar > .ghost-button {
+    -webkit-backdrop-filter: blur(var(--vxp-bgblur));
+    backdrop-filter: blur(var(--vxp-bgblur));
+}
+html.vxp-bgon .mods-shell .screen-toolbar > .ghost-button:hover:not(:disabled),
+html.vxp-bgon .mods-shell .screen-toolbar > .ghost-button:focus-visible {
+    background: rgba(30, 43, 57, calc(0.9 * var(--vxp-bgk, 1))) !important;
+}
 /* Main-menu glass is scoped to custom backgrounds; site layout and click handlers stay intact. */
 html.vxp-bgon .menu-stage .menu-actions {
     display: grid;

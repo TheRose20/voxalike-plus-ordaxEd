@@ -5,7 +5,7 @@
   const api = useBrowser ? browser : chrome;
   const settingsTab = typeof location !== 'undefined' && new URLSearchParams(location.search).get('view') === 'tab';
   const persistentPicker = /firefox/i.test(navigator.userAgent || '') && !settingsTab;
-  const KEYS = ['vxpTheme', 'vxpLang', 'vxpModSizeColors', 'vxpBgSettings', 'vxpSettings', 'vxpFxSettings', 'vxpLobbySettings'];
+  const KEYS = ['vxpTheme', 'vxpLang', 'vxpModSizeColors', 'vxpModSizeBackgroundColors', 'vxpBgSettings', 'vxpSettings', 'vxpFxSettings', 'vxpLobbySettings'];
     const IMAGE_MIME = /^image\/(?:jpeg|png|webp|avif|gif|bmp|x-ms-bmp)$/i;
     const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/x-ms-bmp';
   const themes = [
@@ -28,6 +28,7 @@
     fileTabHint: ['В Firefox выбор файлов открывается в отдельной вкладке: popup закрывается при открытии системного диалога.', 'In Firefox, file selection opens in a separate tab because the popup closes when the system file dialog opens.'],
     appearance: ['Оформление и язык', 'Appearance & language'], theme: ['Тема', 'Theme'], language: ['Язык мода и popup', 'Mod & popup language'],
     auto: ['Авто — язык браузера', 'Auto — browser language'], colors: ['Цвета размеров в библиотеке модов', 'Mod library size colors'],
+    backgroundColors: ['Цвет фона модов по размеру', 'Mod size background colors'],
     shared: ['Настройки общие с модом и применяются на открытых страницах Voxalike.', 'Settings are shared with the mod and apply to open Voxalike pages.'],
     backgrounds: ['Свои фоны', 'Custom backgrounds'], enabled: ['Включить фоны', 'Enable backgrounds'], upload: ['Загрузить изображения', 'Upload images'],
     dropHint: ['Перетащите изображения сюда · до 40 МБ каждое', 'Drop images here · up to 40 MB each'],
@@ -109,13 +110,17 @@
     const job = writeQueue.then(async () => {
       // A backup replaces each supplied settings object; do not use settings.patch.
       // The backend repairs nested DSP structures before anything reaches storage.
-      await request('settings.set', validateSettings(settings));
+      await request('settings.set', { vxpModSizeBackgroundColors: false, ...validateSettings(settings) });
       const snapshot = { ...values };
       const normalized = await request('settings.get');
       for (const key of KEYS) if (values[key] === snapshot[key]) values[key] = normalized[key];
       applyTheme();
     });
     writeQueue = job.catch(() => {}); return job;
+  }
+  async function exportSettings() {
+    const settings = await storage('get', KEYS);
+    return { ...settings, vxpModSizeBackgroundColors: settings.vxpModSizeBackgroundColors === true };
   }
   function backgroundPatch(key, value, workshop = false) {
     return async () => {
@@ -293,7 +298,7 @@
       swatch.style.background = spec[0] === 'rainbow' ? 'conic-gradient(#ff3b3b,#ffd23b,#4be36a,#3dc4ff,#9b6bff,#ff3b3b)' : spec[0] === 'light' ? `linear-gradient(135deg,#fff 45%,${spec[3]} 55%)` : `linear-gradient(135deg,${spec[3]},${spec[4]})`;
       grid.append(el('button', { type: 'button', class: 'theme', 'aria-pressed': String((values.vxpTheme || 'ordax') === spec[0]), onclick: () => run(() => save({ vxpTheme: spec[0] })) }, swatch, spec[language() + 1]));
     });
-    container.append(grid, checkbox('colors', values.vxpModSizeColors !== false, value => save({ vxpModSizeColors: value })), hint('shared'));
+    container.append(grid, checkbox('colors', values.vxpModSizeColors !== false, value => save({ vxpModSizeColors: value })), checkbox('backgroundColors', values.vxpModSizeBackgroundColors === true, value => save({ vxpModSizeBackgroundColors: value })), hint('shared'));
   });
   register('settings', 'backgrounds', container => {
     container.className = 'background-drop';
@@ -334,7 +339,7 @@
     if (!plain(input) || Object.keys(input).some(k => !KEYS.includes(k))) throw new Error('invalidBackup');
     if ('vxpTheme' in input && !themes.some(x => x[0] === input.vxpTheme)) throw new Error('invalidBackup');
     if ('vxpLang' in input && !['auto', 'ru', 'en'].includes(input.vxpLang)) throw new Error('invalidBackup');
-    if ('vxpModSizeColors' in input && typeof input.vxpModSizeColors !== 'boolean') throw new Error('invalidBackup');
+    for (const key of ['vxpModSizeColors', 'vxpModSizeBackgroundColors']) if (key in input && typeof input[key] !== 'boolean') throw new Error('invalidBackup');
     for (const key of ['vxpSettings', 'vxpBgSettings', 'vxpFxSettings', 'vxpLobbySettings']) if (key in input && (!plain(input[key]) || JSON.stringify(input[key]).length > 262144)) throw new Error('invalidBackup');
     const b = input.vxpBgSettings;
     if (b) {
@@ -374,7 +379,7 @@
       });
     } });
     container.append(hint('backupHint'), input, el('div', { class: 'row' }, button('export', () => run(async () => {
-      const settings = await storage('get', KEYS), exported = await exportImages();
+      const settings = await exportSettings(), exported = await exportImages();
       const blob = new Blob([JSON.stringify({ format: 'vxp-popup-backup', version: 1, settings, images: exported })], { type: 'application/json' });
       if (blob.size > 200 * 1024 * 1024) throw new Error('invalidBackup');
       const url = URL.createObjectURL(blob), link = el('a', { href: url, download: `voxalike-backup-${new Date().toISOString().slice(0, 10)}.json` });

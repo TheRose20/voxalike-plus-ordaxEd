@@ -60,6 +60,20 @@ async function main() {
   assert.equal(indexedDB.opens, 0, 'settings must not open or import the site database');
   assert.match((await request('settings.seed', {})).error, /Unsupported/);
   assert.match((await request('bg.migrated')).error, /Unsupported/);
+  for (const key of ['vxpModSizeColors', 'vxpModSizeBackgroundColors']) {
+    for (const value of [undefined, null, 0, 1, 'true', 'false', [], {}]) {
+      for (const op of ['settings.set', 'settings.patch']) assert.match((await request(op, { [key]: value })).error, /color preference/);
+    }
+  }
+  for (const enabled of [true, false]) {
+    assert.equal((await request('settings.set', { vxpModSizeColors: !enabled, vxpModSizeBackgroundColors: enabled })).result, true);
+    assert.equal((await request('settings.get')).result.vxpModSizeBackgroundColors, enabled);
+    assert.equal((await request('settings.patch', { vxpModSizeBackgroundColors: !enabled })).result, true);
+    const stored = (await request('settings.get')).result;
+    assert.equal(stored.vxpModSizeBackgroundColors, !enabled);
+    assert.equal(stored.vxpModSizeColors, !enabled, 'Background patch must not change existing toggle');
+  }
+  delete values.vxpModSizeColors; delete values.vxpModSizeBackgroundColors;
   assert.match((await request('settings.set', { arbitrarySecret: 'x' })).error, /keys/);
   assert.match((await request('settings.set', { vxpTheme: 'url(evil)' })).error, /theme/);
   assert.match((await request('settings.set', { vxpLang: 'xx' })).error, /language/);
@@ -172,7 +186,57 @@ async function main() {
   await pageHandlers.message({ source: window, origin: 'https://voxalike.com', data: { ...envelope, op: 'bg.put', args: foreign({ ...rec, blob: { ...image, type: 'image/svg+xml' } }) } });
   assert.match(pageMessages.pop().error, /Invalid image/);
   assert.ok(runtimeRequests.length >= 5);
-  console.log('PASS relay: source/operation checks, foreign constructor denied, own-realm runtime JSON, wire image replies');
+  await tick();
+  assert.equal(attributes['data-vxp-mod-size-colors'], 'on');
+  assert.equal(attributes['data-vxp-mod-size-background-colors'], 'off');
+  await api.storage.local.set({ vxpModSizeColors: false, vxpModSizeBackgroundColors: true });
+  assert.equal(attributes['data-vxp-mod-size-colors'], 'off');
+  assert.equal(attributes['data-vxp-mod-size-background-colors'], 'on');
+  assert.equal(pageMessages.pop().values.vxpModSizeBackgroundColors, true);
+  changed.emit({ vxpModSizeBackgroundColors: { newValue: undefined } }, 'local');
+  assert.equal(attributes['data-vxp-mod-size-background-colors'], 'off');
+  assert.equal(pageMessages.pop().values.vxpModSizeBackgroundColors, undefined);
+  console.log('PASS relay: source/operation checks, foreign constructor denied, own-realm runtime JSON, wire image replies, independent live colors');
+
+  // Exercise document_start with no root, delayed storage and intervening live events.
+  for (const rootFirst of [true, false]) {
+    const events = listeners(), attrs = {}, messages = [];
+    let finish, observe, disconnected = false, gets = 0;
+    const doc = { documentElement: null };
+    vm.runInNewContext(source('src/vxp-mod-library-settings.js'), {
+      chrome: { runtime: { onMessage: listeners() }, storage: { onChanged: events, local: {
+        get(keys) { gets++; assert.deepEqual([...keys], ['vxpModSizeColors', 'vxpModSizeBackgroundColors']); return new Promise(resolve => { finish = resolve; }); }
+      } } },
+      window: { addEventListener() {}, postMessage: message => messages.push(message) },
+      location: { origin: 'https://voxalike.com' }, document: doc, console,
+      MutationObserver: class {
+        constructor(callback) { observe = callback; }
+        observe(target) { assert.equal(target, doc); }
+        disconnect() { disconnected = true; }
+      }
+    });
+    const mount = () => { doc.documentElement = { setAttribute: (key, value) => { attrs[key] = value; } }; observe(); };
+    if (rootFirst) mount();
+    events.emit({ vxpModSizeColors: { newValue: false }, vxpModSizeBackgroundColors: { newValue: true } }, 'local');
+    finish({ vxpModSizeColors: true, vxpModSizeBackgroundColors: false });
+    await tick();
+    if (!rootFirst) mount();
+    assert.equal(attrs['data-vxp-mod-size-colors'], 'off');
+    assert.equal(attrs['data-vxp-mod-size-background-colors'], 'on');
+    assert.equal(gets, 1, 'Root mount must not start a stale second read');
+    assert.equal(disconnected, true);
+    assert.equal(messages[0].values.vxpModSizeBackgroundColors, true);
+    events.emit({ vxpModSizeColors: { newValue: true }, vxpModSizeBackgroundColors: { newValue: false } }, 'sync');
+    assert.equal(attrs['data-vxp-mod-size-colors'], 'off');
+    assert.equal(attrs['data-vxp-mod-size-background-colors'], 'on');
+    for (const value of [undefined, null, 0, 1, 'true', 'false', {}, []]) {
+      events.emit({ vxpModSizeBackgroundColors: { newValue: value } }, 'local');
+      assert.equal(attrs['data-vxp-mod-size-background-colors'], 'off', 'Only true enables background colors');
+    }
+    events.emit({ vxpModSizeColors: { newValue: undefined } }, 'local');
+    assert.equal(attrs['data-vxp-mod-size-colors'], 'on', 'Old toggle retains default ON');
+  }
+  console.log('PASS color startup: missing root, stale snapshots, live events, deletions, strict true and independent defaults');
 
   // Test bootstrap hydration without loading DSP/DOM fragments.
   const bootstrap = source('src/vxp-main/bootstrap.js');

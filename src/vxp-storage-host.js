@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const api = typeof browser !== 'undefined' ? browser : chrome;
-  const keys = ['vxpTheme', 'vxpLang', 'vxpBgSettings', 'vxpModSizeColors', 'vxpSettings', 'vxpFxSettings', 'vxpLobbySettings'];
+  const keys = ['vxpTheme', 'vxpLang', 'vxpBgSettings', 'vxpModSizeColors', 'vxpModSizeBackgroundColors', 'vxpSettings', 'vxpFxSettings', 'vxpLobbySettings'];
   const themes = ['ordax', 'cyan', 'violet', 'rose', 'blue', 'lime', 'gold', 'mono', 'light', 'rainbow'];
   const plain = v => v && typeof v === 'object' && !Array.isArray(v);
   // Keep this standalone sanitizer identical to the background copy; tests enforce it.
@@ -55,7 +55,7 @@
     if (!plain(values) || Object.keys(values).some(k => !keys.includes(k))) throw new Error('Invalid preference keys');
     if ('vxpTheme' in values && !themes.includes(values.vxpTheme)) throw new Error('Invalid theme');
     if ('vxpLang' in values && !['auto', 'ru', 'en'].includes(values.vxpLang)) throw new Error('Invalid language');
-    if ('vxpModSizeColors' in values && typeof values.vxpModSizeColors !== 'boolean') throw new Error('Invalid color preference');
+    for (const key of ['vxpModSizeColors', 'vxpModSizeBackgroundColors']) if (key in values && typeof values[key] !== 'boolean') throw new Error('Invalid color preference');
     for (const key of ['vxpSettings', 'vxpBgSettings', 'vxpFxSettings', 'vxpLobbySettings']) {
       if (key in values && (!plain(values[key]) || JSON.stringify(values[key]).length > 262144)) throw new Error('Invalid settings');
       if (key in values) values[key] = normalizePreferences(values[key], { vxpSettings: 'main', vxpBgSettings: 'bg', vxpFxSettings: 'fx', vxpLobbySettings: 'lobby' }[key], partial);
