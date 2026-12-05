@@ -1,0 +1,661 @@
+.vxp-bgstrip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 6px 0;
+}
+.vxp-bgq {
+    position: relative;
+    aspect-ratio: 16/10;
+    border-radius: 9px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: #1a1e29;
+    padding: 0;
+    cursor: pointer;
+    color: #cdd3e4;
+    font: 700 18px/1 system-ui;
+    display: grid;
+    place-items: center;
+    transition:
+        border-color 0.15s,
+        transform 0.15s;
+}
+.vxp-bgq:hover {
+    border-color: rgba(255, 255, 255, 0.55);
+    transform: translateY(-1px);
+}
+.vxp-bgq.sel {
+    border-color: #35e0c0;
+    box-shadow: 0 0 0 2px rgba(53, 224, 192, 0.28);
+}
+.vxp-bgq img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.vxp-bgq.none,
+.vxp-bgq.empty {
+    background: transparent;
+    border: 2px dashed rgba(255, 255, 255, 0.28);
+}
+.vxp-bgq.none.sel {
+    border-style: solid;
+    border-color: #35e0c0;
+}
+.vxp-bgq.empty {
+    opacity: 0.6;
+}
+.vxp-bgzoom {
+    position: fixed;
+    z-index: 2147483002;
+    pointer-events: none;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #0a0c12;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    box-shadow: 0 20px 70px rgba(0, 0, 0, 0.65);
+    animation: vxpZoomIn 0.14s ease-out;
+}
+.vxp-bgzoom img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #05070b;
+}
+.vxp-bgzoom span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 18px 12px 8px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+    color: #fff;
+    font: 700 12px/1.2 system-ui;
+}
+@keyframes vxpZoomIn {
+    from {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+#vxp-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+}
+#vxp-bg.on {
+    opacity: 1;
+}
+.vxp-bgl {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    overflow: hidden;
+}
+.vxp-bgl.vis {
+    opacity: 1;
+}
+.vxp-bgl .fill {
+    position: absolute;
+    inset: -6%;
+    background-size: cover;
+    background-position: center;
+    filter: blur(38px) brightness(0.78) saturate(1.1);
+}
+.vxp-bgl .fit {
+    position: absolute;
+    inset: 0;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+.vxp-bgshade {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0.2;
+    transition: opacity 0.25s linear;
+}
+html.vxp-bgon {
+    background: #05070b !important;
+}
+html.vxp-bgon body,
+html.vxp-bgon #root,
+html.vxp-bgon #root > main,
+html.vxp-bgon .app-shell {
+    background: none !important;
+    background-color: transparent !important;
+}
+html.vxp-bgon .menu-shell,
+html.vxp-bgon .menu-home-scroll,
+html.vxp-bgon .menu-playfield,
+html.vxp-bgon .halloween-home {
+    background: none !important;
+    background-color: transparent !important;
+}
+html.vxp-bgon .menu-shell::before,
+html.vxp-bgon .menu-shell::after,
+html.vxp-bgon .menu-home-scroll::before,
+html.vxp-bgon .menu-home-scroll::after,
+html.vxp-bgon .menu-playfield::before,
+html.vxp-bgon .menu-playfield::after {
+    background: none !important;
+    background-image: none !important;
+    content: none !important;
+}
+html.vxp-bgon [data-vxp-clr] {
+    background: none !important;
+    background-color: transparent !important;
+}
+html.vxp-bgon [data-vxp-clrb]::before,
+html.vxp-bgon [data-vxp-clrb]::after {
+    background: none !important;
+    background-image: none !important;
+}
+html.vxp-bgglass [data-vxp-pn] {
+    background-color: color-mix(
+        in srgb,
+        var(--vxp-pc) calc(var(--vxp-bgk, 1) * 100%),
+        transparent
+    ) !important;
+}
+html.vxp-bgglass [data-vxp-pn] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+/* Even blur(0px) creates a stacking context; keep the account menu's topbar unfiltered. */
+html.vxp-bgblur [data-vxp-pn]:not(.game-topbar) {
+    -webkit-backdrop-filter: blur(var(--vxp-bgblur, 0px));
+    backdrop-filter: blur(var(--vxp-bgblur, 0px));
+}
+/* Main-menu glass is scoped to custom backgrounds; site layout and click handlers stay intact. */
+html.vxp-bgon .menu-stage .menu-actions {
+    display: grid;
+    gap: 4px;
+    padding: 10px;
+    box-sizing: border-box;
+    max-width: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 20px;
+    background: rgba(
+        9,
+        15,
+        24,
+        clamp(0.5, calc(0.48 + var(--vxp-bgk, 1) * 0.36), 0.84)
+    ) !important;
+    box-shadow:
+        0 16px 48px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+html.vxp-bgblur .menu-stage .menu-actions {
+    -webkit-backdrop-filter: blur(var(--vxp-bgblur));
+    backdrop-filter: blur(var(--vxp-bgblur));
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 58px;
+    height: auto;
+    margin: 0;
+    padding: 14px 18px;
+    border: 1px solid transparent !important;
+    border-radius: 12px;
+    background: transparent !important;
+    color: #f1f5f9 !important;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.35;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    transform: none !important;
+    animation: none !important;
+    transition:
+        background-color 0.16s ease,
+        color 0.16s ease;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button::before {
+    content: "" !important;
+    position: absolute;
+    inset: 16px auto 16px 0;
+    width: 3px;
+    height: auto;
+    border: 0;
+    border-radius: 3px;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none;
+    opacity: 1;
+    transform: none;
+    pointer-events: none;
+    transition: background-color 0.16s ease;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button::after {
+    content: none !important;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button > svg {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    color: #b8c9d1 !important;
+    stroke-width: 1.75;
+    filter: none !important;
+    transition: color 0.16s ease;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button > span {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button:last-child {
+    margin-top: 4px;
+    border-top-color: rgba(255, 255, 255, 0.12) !important;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button:focus-visible {
+    outline: 2px solid #7ddbd2 !important;
+    outline-offset: -3px;
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button:focus-visible::before {
+    background: #7ddbd2 !important;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button:focus-visible > svg {
+    color: #7ddbd2 !important;
+}
+@media (hover: hover) and (pointer: fine) {
+    html.vxp-bgon
+        .menu-stage
+        .menu-actions
+        > .menu-button:hover:not(:disabled) {
+        background: rgba(255, 255, 255, 0.08) !important;
+    }
+    html.vxp-bgon
+        .menu-stage
+        .menu-actions
+        > .menu-button:hover:not(:disabled)::before {
+        background: #7ddbd2 !important;
+    }
+    html.vxp-bgon
+        .menu-stage
+        .menu-actions
+        > .menu-button:hover:not(:disabled)
+        > svg {
+        color: #7ddbd2 !important;
+    }
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button:active:not(:disabled) {
+    background: rgba(255, 255, 255, 0.13) !important;
+}
+html.vxp-bgon .menu-stage .menu-actions > .menu-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+@media (max-width: 600px) {
+    html.vxp-bgon .menu-stage .menu-actions {
+        padding: 8px;
+        border-radius: 16px;
+    }
+    html.vxp-bgon .menu-stage .menu-actions > .menu-button {
+        min-height: 52px;
+        padding: 12px 14px;
+        font-size: 16px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html.vxp-bgon .menu-stage .menu-actions > .menu-button,
+    html.vxp-bgon .menu-stage .menu-actions > .menu-button::before,
+    html.vxp-bgon .menu-stage .menu-actions > .menu-button > svg {
+        transition: none !important;
+    }
+}
+html.vxp-bgon header.hero.workshop-hero {
+    min-height: clamp(240px, 34vh, 380px) !important;
+    padding: 30px 36px !important;
+    filter: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    background-image: none !important;
+    background-color: transparent !important;
+    background: radial-gradient(
+        ellipse at 50% 50%,
+        rgba(6, 9, 15, calc(var(--vxp-bgk, 0.8) * 0.1 * var(--vxp-wkh, 1))),
+        rgba(6, 9, 15, calc(var(--vxp-bgk, 0.8) * 0.34 * var(--vxp-wkh, 1)))
+    ) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 18px !important;
+    -webkit-backdrop-filter: blur(var(--vxp-bgblur, 0px));
+    backdrop-filter: blur(var(--vxp-bgblur, 0px));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 10px 40px rgba(0, 0, 0, 0.22);
+}
+html.vxp-bgon header.hero.workshop-hero::before,
+html.vxp-bgon header.hero.workshop-hero::after {
+    background: none !important;
+    background-image: none !important;
+}
+html.vxp-bgon header.hero.workshop-hero .hero-copy {
+    text-align: center !important;
+    margin: 0 auto !important;
+}
+html.vxp-bgon header.hero.workshop-hero h1 {
+    font-size: clamp(40px, 5vw, 72px) !important;
+    line-height: 1.05 !important;
+    letter-spacing: 0.01em;
+    text-align: center !important;
+    text-shadow:
+        0 3px 26px rgba(0, 0, 0, 0.75),
+        0 1px 3px rgba(0, 0, 0, 0.5);
+}
+html.vxp-bgon header.hero.workshop-hero .hero-copy > * {
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.75);
+    text-align: center !important;
+}
+html.vxp-bgon header.hero.workshop-hero .hero-copy > :first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+html.vxp-bgon header.hero.workshop-hero .hero-copy > :first-child::before,
+html.vxp-bgon header.hero.workshop-hero .hero-copy > :first-child::after {
+    content: "";
+    display: block;
+    width: 44px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #35e0c0);
+}
+html.vxp-bgon header.hero.workshop-hero .hero-copy > :first-child::after {
+    background: linear-gradient(90deg, #35e0c0, transparent);
+}
+html:not(.vxp-bgon) .vxp-wkbox {
+    display: none !important;
+}
+.vxp-wkbox {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(8, 11, 18, 0.5);
+    color: #e8ecf7;
+    font:
+        600 13px/1.3 system-ui,
+        sans-serif;
+    display: grid;
+    gap: 10px;
+    position: relative;
+    z-index: 2;
+}
+.vxp-wkbox.float {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    width: 260px;
+    z-index: 2147482000;
+    background: rgba(8, 11, 18, 0.78);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+.vxp-wkbox .t {
+    font: 800 11px/1 system-ui;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #35e0c0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.vxp-wkbox .t button {
+    background: none;
+    border: 0;
+    color: #9aa4bd;
+    cursor: pointer;
+    font: 600 11px system-ui;
+    padding: 0;
+}
+.vxp-wkbox .t button:hover {
+    color: #fff;
+}
+.vxp-wkbox label {
+    display: grid;
+    gap: 4px;
+}
+.vxp-wkbox label > span {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+.vxp-wkbox label > span b {
+    color: #9aa4bd;
+    font-weight: 700;
+}
+.vxp-wkbox input[type="range"] {
+    width: 100%;
+    accent-color: #35e0c0;
+    margin: 0;
+}
+.vxp-bgui {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    bottom: 14px;
+    width: min(440px, 92vw);
+    z-index: 2147483000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    background: rgba(10, 12, 18, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+    color: #f3f5fb;
+    font:
+        600 13px/1.35 "Nunito Variable",
+        "Arial Rounded MT Bold",
+        system-ui,
+        sans-serif;
+    overflow: auto;
+}
+.vxp-bgui.drop {
+    outline: 2px dashed #35e0c0;
+    outline-offset: -6px;
+}
+.vxp-bgui .hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 16px;
+}
+.vxp-bgui .cl {
+    background: none;
+    border: 0;
+    color: inherit;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 6px;
+}
+.vxp-bgui .bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.vxp-bgdir {
+    font-size: 12px;
+    opacity: 0.85;
+    display: grid;
+    gap: 6px;
+}
+.vxp-bgdir .row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.vxp-bggrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+    gap: 8px;
+    min-height: 90px;
+    max-height: 46vh;
+    overflow: auto;
+    padding: 2px;
+}
+.vxp-bgt {
+    position: relative;
+    aspect-ratio: 16/9;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid transparent;
+    background: #1a1e29;
+    cursor: pointer;
+    padding: 0;
+    color: inherit;
+}
+.vxp-bgt img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.25s;
+}
+.vxp-bgt.sel {
+    border-color: #35e0c0;
+    box-shadow: 0 0 0 2px rgba(53, 224, 192, 0.3);
+}
+.vxp-bgt .nm {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 6px 4px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.vxp-bgt .x {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s;
+    line-height: 1;
+    font-size: 16px;
+    padding: 0;
+}
+.vxp-bgt:hover .x {
+    opacity: 1;
+}
+.vxp-bgt.none {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font-size: 12px;
+    border: 2px dashed rgba(255, 255, 255, 0.25);
+    background: transparent;
+}
+.vxp-bgt.none.sel {
+    border-style: solid;
+    border-color: #35e0c0;
+}
+.vxp-bgempty {
+    grid-column: 1/-1;
+    opacity: 0.7;
+    text-align: center;
+    padding: 14px 8px;
+}
+.vxp-bgui .set {
+    display: grid;
+    gap: 10px;
+}
+.vxp-bgsl {
+    display: grid;
+    gap: 4px;
+}
+.vxp-bgsl > span {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+.vxp-bgsl input[type="range"] {
+    width: 100%;
+    accent-color: #35e0c0;
+}
+.vxp-bgsl select {
+    background: #151925;
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font: inherit;
+}
+.vxp-bgui .row {
+    display: flex;
+    gap: 8px;
+}
+.vxp-bgb {
+    background: #1b2130;
+    color: #f3f5fb;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font: 700 13px/1 inherit;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+        background 0.15s,
+        border-color 0.15s;
+}
+.vxp-bgb:hover {
+    background: #252d42;
+    border-color: #35e0c0;
+}
+.vxp-bgb.pri {
+    background: #35e0c0;
+    color: #04120f;
+    border-color: #35e0c0;
+}
+.vxp-bgb.pri:hover {
+    background: #5df0d6;
+}
+.vxp-bgb.sm {
+    padding: 5px 9px;
+    font-size: 12px;
+}

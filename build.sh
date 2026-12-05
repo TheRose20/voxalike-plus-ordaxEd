@@ -13,6 +13,7 @@ for f in src/vxp-{bg,fx,room,lobby,lobby-shared,lobby-roles,lobby-role-chat,mod-
 for f in extension/popup*.js src/vxp-storage-host.js scripts/make-firefox-manifest.js scripts/write-build-info.js; do node --check "$f"; done
 [ -f src/vxp-main/ui-controls.css ] || { echo 'Не найден src/vxp-main/ui-controls.css.' >&2; exit 1; }
 [ -f src/vxp-lobby.css ] || { echo 'Не найден src/vxp-lobby.css.' >&2; exit 1; }
+[ -f src/vxp-bg.css ] || { echo 'Не найден src/vxp-bg.css.' >&2; exit 1; }
 
 rm -rf dist build && mkdir -p dist build/chrome build/firefox
 for d in chrome firefox; do
@@ -24,7 +25,7 @@ for d in chrome firefox; do
   node --check "build/$d/vxp-main.js"
   for f in bg fx room lobby lobby-shared lobby-roles lobby-role-chat mod-library mod-library-settings; do cp -p "src/vxp-$f.js" "build/$d/vxp-$f.js"; done
   cp -p src/vxp-main/ui-controls.css "build/$d/ui-controls.css"
-  cp -p src/vxp-lobby.css src/vxp-mod-library.css "build/$d/"
+  cp -p src/vxp-lobby.css src/vxp-mod-library.css src/vxp-bg.css "build/$d/"
   node scripts/embed-models.js "build/$d/vxp-denoise.js"
   node --check "build/$d/vxp-denoise.js"
 done
