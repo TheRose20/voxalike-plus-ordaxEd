@@ -150,7 +150,8 @@
     const SKIP = new Set(['IMG', 'VIDEO', 'CANVAS', 'SVG', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA', 'OPTION', 'AUDIO', 'PATH', 'HTML', 'BODY', 'HEAD', 'SCRIPT', 'STYLE']);
     const marked = new WeakSet();
     const alphaOf = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return 0; const p = m[1].split(/[ ,\/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
-    const ours = (el) => el.closest && el.closest('#vxp-bg,.vxp-bgui,[class^="vxp-"]');
+    // The main menu has its own shared glass surface, not independently filtered rows.
+    const ours = (el) => el.closest && el.closest('#vxp-bg,.vxp-bgui,[class^="vxp-"],.menu-stage .menu-actions');
     let scanT = 0;
     const scanSoon = () => { if (!scanT) scanT = setTimeout(() => { scanT = 0; try { scan(); } catch (e) { console.warn('[Voxalike+OrdaxEd] bg scan', e); } }, 350); };
     function scan() {
@@ -423,6 +424,32 @@ html.vxp-bgglass [data-vxp-pn]{background-color:color-mix(in srgb,var(--vxp-pc) 
 html.vxp-bgglass [data-vxp-pn]{-webkit-backdrop-filter:none;backdrop-filter:none}
 /* Even blur(0px) creates a stacking context; keep the account menu's topbar unfiltered. */
 html.vxp-bgblur [data-vxp-pn]:not(.game-topbar){-webkit-backdrop-filter:blur(var(--vxp-bgblur,0px));backdrop-filter:blur(var(--vxp-bgblur,0px))}
+/* Main-menu glass is scoped to custom backgrounds; site layout and click handlers stay intact. */
+html.vxp-bgon .menu-stage .menu-actions{display:grid;gap:4px;padding:10px;box-sizing:border-box;max-width:100%;border:1px solid rgba(255,255,255,.18);border-radius:20px;background:rgba(9,15,24,clamp(.5,calc(.48 + var(--vxp-bgk,1)*.36),.84))!important;box-shadow:0 16px 48px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.vxp-bgblur .menu-stage .menu-actions{-webkit-backdrop-filter:blur(var(--vxp-bgblur));backdrop-filter:blur(var(--vxp-bgblur))}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:14px;box-sizing:border-box;width:100%;min-width:0;min-height:58px;height:auto;margin:0;padding:14px 18px;border:1px solid transparent!important;border-radius:12px;background:transparent!important;color:#f1f5f9!important;font-family:inherit;font-size:17px;font-weight:650;line-height:1.35;letter-spacing:normal;text-align:left;text-transform:none;text-shadow:none!important;box-shadow:none!important;filter:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transform:none!important;animation:none!important;transition:background-color .16s ease,color .16s ease}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button::before{content:""!important;position:absolute;inset:16px auto 16px 0;width:3px;height:auto;border:0;border-radius:3px;background:transparent!important;box-shadow:none!important;filter:none;opacity:1;transform:none;pointer-events:none;transition:background-color .16s ease}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button::after{content:none!important}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button>svg{flex:0 0 24px;width:24px;height:24px;color:#b8c9d1!important;stroke-width:1.75;filter:none!important;transition:color .16s ease}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button>span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:last-child{margin-top:4px;border-top-color:rgba(255,255,255,.12)!important}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:focus-visible{outline:2px solid #7ddbd2!important;outline-offset:-3px;background:rgba(255,255,255,.08)!important}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:focus-visible::before{background:#7ddbd2!important}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:focus-visible>svg{color:#7ddbd2!important}
+@media (hover:hover) and (pointer:fine){
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:hover:not(:disabled){background:rgba(255,255,255,.08)!important}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:hover:not(:disabled)::before{background:#7ddbd2!important}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:hover:not(:disabled)>svg{color:#7ddbd2!important}
+}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:active:not(:disabled){background:rgba(255,255,255,.13)!important}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:600px){
+html.vxp-bgon .menu-stage .menu-actions{padding:8px;border-radius:16px}
+html.vxp-bgon .menu-stage .menu-actions>.menu-button{min-height:52px;padding:12px 14px;font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+html.vxp-bgon .menu-stage .menu-actions>.menu-button,html.vxp-bgon .menu-stage .menu-actions>.menu-button::before,html.vxp-bgon .menu-stage .menu-actions>.menu-button>svg{transition:none!important}
+}
 html.vxp-bgon header.hero.workshop-hero{min-height:clamp(240px,34vh,380px)!important;padding:30px 36px!important;filter:none!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;background-image:none!important;background-color:transparent!important;background:radial-gradient(ellipse at 50% 50%,rgba(6,9,15,calc(var(--vxp-bgk,.8)*.1*var(--vxp-wkh,1))),rgba(6,9,15,calc(var(--vxp-bgk,.8)*.34*var(--vxp-wkh,1))))!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:18px!important;-webkit-backdrop-filter:blur(var(--vxp-bgblur,0px));backdrop-filter:blur(var(--vxp-bgblur,0px));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 40px rgba(0,0,0,.22)}
 html.vxp-bgon header.hero.workshop-hero::before,html.vxp-bgon header.hero.workshop-hero::after{background:none!important;background-image:none!important}
 html.vxp-bgon header.hero.workshop-hero .hero-copy{text-align:center!important;margin:0 auto!important}

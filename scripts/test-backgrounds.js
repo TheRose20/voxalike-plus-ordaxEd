@@ -68,3 +68,49 @@ test('Panel CSS defaults to no backdrop filter and excludes the account topbar f
   assert.match(source, /html\.vxp-bgblur \[data-vxp-pn\]:not\(\.game-topbar\)\{-webkit-backdrop-filter:blur\(var\(--vxp-bgblur,0px\)\);backdrop-filter:blur\(var\(--vxp-bgblur,0px\)\)\}/);
   assert.doesNotMatch(source, /html\.vxp-bgglass \[data-vxp-pn\]\{[^}]*backdrop-filter:blur/);
 });
+
+test('Both scan passes leave the shared main-menu surface and its children untouched', () => {
+  const { context, scan } = createScanner();
+  const oursStart = source.indexOf('    const ours =');
+  const oursEnd = source.indexOf('\n', oursStart);
+  assert.ok(oursStart >= 0 && oursEnd > oursStart);
+  vm.runInContext(source.slice(oursStart, oursEnd), context);
+  let measurements = 0;
+  const makeElement = (tagName) => ({
+    tagName,
+    closest: (selector) => selector.includes('.menu-stage .menu-actions') ? menu : null,
+    getBoundingClientRect: () => { measurements++; return { width: 800, height: 500 }; },
+  });
+  const menu = makeElement('DIV');
+  const child = makeElement('SPAN');
+  context.document.body = { querySelectorAll: () => [menu, child] };
+  context.document.elementsFromPoint = () => [menu, child];
+  scan();
+  assert.equal(measurements, 0);
+});
+
+const menuCSS = source.slice(source.indexOf('/* Main-menu glass'), source.indexOf('html.vxp-bgon header.hero.workshop-hero{')).replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('Main-menu styling is scoped to active custom backgrounds and keeps balanced CSS functions', () => {
+  assert.ok(menuCSS.length > 0);
+  for (const [, selectors, declarations] of menuCSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    for (const selector of selectors.split(',')) {
+      assert.match(selector.trim(), /^html\.vxp-bg(on|blur) \.menu-stage \.menu-actions/);
+    }
+    let depth = 0;
+    for (const char of declarations) {
+      if (char === '(') depth++;
+      if (char === ')') depth--;
+      assert.ok(depth >= 0, declarations);
+    }
+    assert.equal(depth, 0, declarations);
+  }
+});
+
+test('Main-menu CSS has one optional blur surface, keyboard focus and reduced-motion support', () => {
+  assert.match(menuCSS, /html\.vxp-bgblur \.menu-stage \.menu-actions\{[^}]*backdrop-filter:blur\(var\(--vxp-bgblur\)\)/);
+  assert.match(menuCSS, /\.menu-actions>\.menu-button\{[^}]*backdrop-filter:none!important/);
+  assert.match(menuCSS, /:focus-visible\{[^}]*outline:2px solid/);
+  assert.match(menuCSS, /prefers-reduced-motion:reduce/);
+  assert.match(menuCSS, /max-width:600px/);
+});
