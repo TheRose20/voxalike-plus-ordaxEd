@@ -28,7 +28,7 @@
 
   /* ---------- перехват ---------- */
   AudioNode.prototype.connect = function (dest) {
-    try { let a = edges.get(this); if (!a) edges.set(this, (a = [])); a.push([dest, arguments[1], arguments[2]]); } catch {}
+    try { if (!isOwn(this.context)) { let a = edges.get(this); if (!a) edges.set(this, (a = [])); a.push([dest, arguments[1], arguments[2]]); } } catch {}
     return nConnect.apply(this, arguments);
   };
 
@@ -55,7 +55,7 @@
     try {
       const now = performance.now();
       if (settings.resultsPlayer !== false && settings.keepPlaying !== false && this instanceof HTMLVideoElement && !this.paused && !this.ended && !this.muted
-        && now >= U.quietUntil && VXP.wsAt && now - VXP.wsAt < 500 && /^blob:/.test(this.currentSrc || this.src || '') && this.duration >= 5) {
+        && now >= U.quietUntil && VXP.wsAt && now - VXP.wsAt < 500 && /^blob:/.test(this.currentSrc || this.src || '') && this.duration >= 5 && this.closest && this.closest('.dub-premiere-panel')) {
         U.ignored = (U.ignored || 0) + 1; return;
       }
     } catch {}
@@ -299,7 +299,7 @@
   }
 
   function tick() {
-    if (settings.resultsPlayer === false || !document.body) return hide();
+    if (settings.resultsPlayer === false || !document.body || !document.querySelector('.dub-premiere-panel')) return hide();   // только страница премьеры, студию не трогаем
     let S = pickSession(), v = S && pickVideo(), vm = false;
     if (!S || !v) { v = pickReplay(); if (!v) return hide(); S = null; vm = true; }
     const key = S || v;
