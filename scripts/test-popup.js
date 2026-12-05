@@ -13,16 +13,18 @@ function between(start, end) {
   assert(a >= 0 && b > a, `Missing source markers: ${start}, ${end}`);
   return source.slice(a, b);
 }
-function harness(firefox = false) {
+function harness(firefox = false, tab = false) {
   let listener, messageListener, replyError, transportError;
   const preferences = {};
   const normalizeStart = host.indexOf('  function normalizePreferences(');
   const normalizeEnd = host.indexOf('\n  function validate(', normalizeStart);
   const normalize = vm.runInNewContext(host.slice(normalizeStart, normalizeEnd) + '\nnormalizePreferences');
-  const calls = [], hints = [], blobs = new Map();
+  const calls = [], hints = [], openedTabs = [], blobs = new Map();
   const stored = new Map();
   const api = {
+    tabs: { create(options) { openedTabs.push(options); return Promise.resolve(options); } },
     runtime: {
+      getURL: path => 'moz-extension://test/' + path,
       onMessage: { addListener(fn) { messageListener = fn; } },
       sendMessage(message, callback) {
         calls.push(message);
@@ -49,7 +51,9 @@ function harness(firefox = false) {
   const context = vm.createContext({
     ...(firefox ? { browser: api } : { chrome: api }),
     Blob, Uint8Array, atob, btoa, console, setInterval, clearInterval,
-    navigator: { language: 'en-US' }, crypto: { randomUUID: () => 'new-id' },
+    navigator: { language: 'en-US', userAgent: firefox ? 'Firefox/161.0' : 'Chrome/145.0' },
+    ...(tab ? { location: { search: '?view=tab', hash: '#gallery' }, URLSearchParams } : {}),
+    crypto: { randomUUID: () => 'new-id' },
     BroadcastChannel: class { postMessage(message) { hints.push(message); } },
     URL: { createObjectURL(blob) { const key = `blob:${blobs.size}`; blobs.set(key, blob); return key; }, revokeObjectURL(key) { blobs.delete(key); } },
     matchMedia: () => ({ matches: true }),
@@ -60,13 +64,13 @@ function harness(firefox = false) {
   const onChanged = between('  api.storage.onChanged.addListener(', "  addEventListener('pagehide'");
   vm.runInContext(prefix + validation + '\n function render() {}\n' + onChanged + `
     globalThis.test = { KEYS, strings, themes, IMAGE_MIME, request, encodeImage, decodeWire, decodeImage,
-      validateSettings, importSettings, run, makeImage, putImages, refreshImages, exportImages, objectUrl, releaseUrls, mergeInitialSettings,
+      validateSettings, importSettings, chooseFile, run, makeImage, putImages, refreshImages, exportImages, objectUrl, releaseUrls, mergeInitialSettings,
       state: () => ({ values, records, busy, pendingImages }),
       broadcast: () => updates.onmessage(),
       startup: async () => { mergeInitialSettings(await storage('get', KEYS)); ready = true; applyTheme(); await refreshImages(); }
     };
   })();`, context);
-  return { test: context.test, api, calls, hints, stored, blobs,
+  return { test: context.test, api, calls, hints, openedTabs, stored, blobs,
     message: message => messageListener(message), preferences,
     change: (changes, area = 'local') => listener(changes, area),
     fail: (reply, transport) => { replyError = reply; transportError = transport; } };
@@ -228,6 +232,20 @@ function testLayoutRules() {
 }
 async function main() {
   await testNavigation(); testLayoutRules();
+  for (const [firefox, tab] of [[false, false], [true, false], [true, true]]) {
+    const h = harness(firefox, tab);
+    let clicks = 0;
+    const input = { click() { clicks++; } };
+    h.test.chooseFile(input, 'gallery');
+    h.test.chooseFile(input, 'service');
+    if (firefox && !tab) {
+      assert.equal(clicks, 0, 'Firefox popup must not open a native file dialog');
+      assert.deepEqual(h.openedTabs.map(x => x.url), ['moz-extension://test/popup.html?view=tab#gallery', 'moz-extension://test/popup.html?view=tab#service']);
+    } else {
+      assert.equal(clicks, 2, 'Chromium popup and persistent Firefox tab retain direct file pickers');
+      assert.equal(h.openedTabs.length, 0);
+    }
+  }
   for (const firefox of [false, true]) {
     const h = harness(firefox), t = h.test;
     const original = new Blob(['image-bytes'], { type: 'image/png' });

@@ -3,6 +3,8 @@
   'use strict';
   const useBrowser = typeof browser !== 'undefined' && browser.runtime;
   const api = useBrowser ? browser : chrome;
+  const settingsTab = typeof location !== 'undefined' && new URLSearchParams(location.search).get('view') === 'tab';
+  const persistentPicker = /firefox/i.test(navigator.userAgent || '') && !settingsTab;
   const KEYS = ['vxpTheme', 'vxpLang', 'vxpModSizeColors', 'vxpBgSettings', 'vxpSettings', 'vxpFxSettings', 'vxpLobbySettings'];
     const IMAGE_MIME = /^image\/(?:jpeg|png|webp|avif|gif|bmp|x-ms-bmp)$/i;
     const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/x-ms-bmp';
@@ -23,6 +25,7 @@
     general: ['Основные', 'General'], gallery: ['Галерея фонов', 'Background gallery'],
     backgroundAppearance: ['Оформление фона', 'Background appearance'], service: ['Сервис', 'Service'],
     diagnostics: ['Проверить загрузку изображений (отдельная вкладка)', 'Test image upload (separate tab)'],
+    fileTabHint: ['В Firefox выбор файлов открывается в отдельной вкладке: popup закрывается при открытии системного диалога.', 'In Firefox, file selection opens in a separate tab because the popup closes when the system file dialog opens.'],
     appearance: ['Оформление и язык', 'Appearance & language'], theme: ['Тема', 'Theme'], language: ['Язык мода и popup', 'Mod & popup language'],
     auto: ['Авто — язык браузера', 'Auto — browser language'], colors: ['Цвета размеров в библиотеке модов', 'Mod library size colors'],
     shared: ['Настройки общие с модом и применяются на открытых страницах Voxalike.', 'Settings are shared with the mod and apply to open Voxalike pages.'],
@@ -215,6 +218,14 @@
       return { id, name: name.slice(0, 120), blob, thumb, w, h, added, src: 'upload' };
     } catch { throw new Error('invalidImage'); } finally { bitmap?.close(); }
   }
+  function chooseFile(input, category) {
+    if (!persistentPicker) { input.click(); return; }
+    // Keep the existing upload/import handlers alive when Firefox dismisses its popup.
+    api.tabs.create({ url: api.runtime.getURL(`popup.html?view=tab#${category}`) }).catch(error => {
+      console.error('[VXP popup] open settings tab', error);
+      status('storageError', {}, true);
+    });
+  }
   async function putImages(items) {
     try {
       for (const item of items) await request('bg.put', { ...item, blob: await encodeImage(item.blob), thumb: item.thumb ? await encodeImage(item.thumb) : null });
@@ -256,7 +267,8 @@
         status('uploaded', { count });
       });
     } });
-    container.append(upload, el('div', { class: 'row' }, button('upload', () => upload.click()), button('clear', () => run(async () => { await saveBackground('current', ''); await saveBackground('currentName', ''); }))));
+    container.append(upload, el('div', { class: 'row' }, button('upload', () => chooseFile(upload, 'gallery')), button('clear', () => run(async () => { await saveBackground('current', ''); await saveBackground('currentName', ''); }))));
+    if (persistentPicker) container.append(hint('fileTabHint'));
     const gallery = el('div', { class: 'gallery', role: 'group', 'aria-label': t('backgrounds') });
     records.forEach(record => {
       const selected = bg().current === record.id;
@@ -332,7 +344,7 @@
       const timer = setTimeout(() => URL.revokeObjectURL(url), 30000);
       addEventListener('pagehide', () => { clearTimeout(timer); URL.revokeObjectURL(url); }, { once: true });
       status('exported');
-    })), button('import', () => input.click())));
+    })), button('import', () => chooseFile(input, 'service'))));
   });
   let updateState = '', updateVersion = '';
   const currentVersion = api.runtime.getManifest().version;
@@ -415,6 +427,11 @@
   }
   bindTabs(tabs, activateTab);
   bindTabs(categoryTabs, activateCategory);
+  if (settingsTab) {
+    document.documentElement.dataset.view = 'tab';
+    const initialCategory = categoryTabs.findIndex(tab => tab.dataset.category === location.hash.slice(1));
+    if (initialCategory >= 0) activateCategory(initialCategory);
+  }
   api.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     for (const key of KEYS) if (key in changes) { changedSettings.add(key); values[key] = changes[key].newValue; }
