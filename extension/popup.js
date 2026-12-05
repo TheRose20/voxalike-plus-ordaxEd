@@ -273,14 +273,15 @@
     records.forEach(record => {
       const selected = bg().current === record.id;
       const pick = el('button', { type: 'button', class: 'pick', 'aria-pressed': String(selected), 'aria-label': `${t('select')}: ${record.name}`, onclick: () => run(async () => { await saveBackground('current', record.id); await saveBackground('currentName', record.name); }) },
-        ...(record.thumb ? [el('img', { src: objectUrl(record.thumb), alt: '', loading: 'lazy' })] : []), el('span', {}, record.name));
-      gallery.append(el('div', { class: `tile${selected ? ' selected' : ''}` }, pick, el('div', { class: 'tile-footer' }, `${record.w}×${record.h}`, button('remove', () => {
+        ...(record.thumb ? [el('img', { src: objectUrl(record.thumb), alt: '', loading: 'lazy' })] : []));
+      gallery.append(el('div', { class: `tile${selected ? ' selected' : ''}` }, pick, el('button', {
+        type: 'button', class: 'tile-delete', title: t('remove'), 'aria-label': `${t('remove')}: ${record.name}`, onclick: () => {
         if (confirm(t('deleteConfirm', { name: record.name }))) run(async () => {
           await request('bg.delete', { id: record.id }); updates.postMessage('changed');
           if (bg().current === record.id) { await saveBackground('current', ''); await saveBackground('currentName', ''); }
           await refreshImages();
         });
-      }))));
+      } }, '×')));
     });
     container.append(records.length ? gallery : hint('empty'));
   });

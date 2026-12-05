@@ -225,8 +225,10 @@ function testLayoutRules() {
   for (const declaration of ['min-height:0', 'overflow-y:auto', 'overflow-x:hidden']) assert(rule('main').includes(declaration));
   assert.match(rule('.header'), /flex-shrink:0/);
   for (const selector of ['.themes', '.gallery', '.links', '.subnav']) assert.match(rule(selector), /minmax\(0,1fr\)/);
-  assert.match(rule('.pick span'), /overflow-wrap:anywhere/);
-  assert.match(rule('.pick span'), /white-space:normal/);
+  assert.match(rule('.pick'), /aspect-ratio:16\/9/);
+  assert.match(rule('.pick img'), /height:100%/);
+  assert.match(rule('.tile-delete'), /position:absolute/);
+  assert(!source.includes('tile-footer'), 'No metadata footer beneath background previews');
   assert(!/overflow|max-height/.test(rule('.gallery')), 'Gallery uses main scrolling rather than a nested scroller');
   for (const key of ['general', 'gallery', 'backgroundAppearance', 'service']) assert(html.includes(`data-category="${key}"`));
 }
