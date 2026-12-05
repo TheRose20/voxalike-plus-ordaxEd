@@ -130,6 +130,25 @@ test('Main-menu CSS has one optional blur surface, keyboard focus and reduced-mo
   assert.match(menuCSS, /max-width:\s*600px/);
 });
 
+test('Main-menu surface uses the exact transparency and blur settings without fading its contents', () => {
+  const surface = declarationsFor('html.vxp-bgon .menu-stage .menu-actions');
+  const blurredSurface = declarationsFor('html.vxp-bgblur .menu-stage .menu-actions');
+  assert.ok(surface.includes('background:rgba(9,15,24,var(--vxp-bgk,1))!important;'));
+  assert.ok(surface.includes('-webkit-backdrop-filter:none;backdrop-filter:none;'));
+  assert.ok(blurredSurface.includes('-webkit-backdrop-filter:blur(var(--vxp-bgblur));backdrop-filter:blur(var(--vxp-bgblur));'));
+  assert.doesNotMatch(surface, /(?:^|;)opacity:/);
+  const { st, properties, classes, scan } = createScanner();
+  for (const ui of [0, 50, 90]) {
+    for (const blur of [0, 12, 24]) {
+      Object.assign(st, { ui, blur });
+      scan();
+      assert.ok(Math.abs(Number(properties.get('--vxp-bgk')) - (1 - ui / 100)) < 1e-10);
+      assert.equal(properties.get('--vxp-bgblur'), blur + 'px');
+      assert.equal(classes.has('vxp-bgblur'), blur > 0);
+    }
+  }
+});
+
 test('Background styles are loaded statically and included in both browser manifests', () => {
   assert.doesNotMatch(source, /vxp-bg-style|h\('style'/);
   const manifestPath = path.join(__dirname, '../extension/manifest.json');
