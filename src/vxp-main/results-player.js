@@ -62,6 +62,16 @@
     return nPause.apply(this, arguments);
   };
 
+  /* Сайт параллельно записывает показ (скрытые видео + MediaRecorder). Их надо ставить на паузу вместе с показом и не трогать скоростью/перемоткой,
+     иначе в готовый ролик попадут паузы и сбитая скорость. Запоминаем, что сайт брал в captureStream и какие записи идут. */
+  const capVideos = new Set(), recorders = new Set();
+  try {
+    const ncap = HTMLMediaElement.prototype.captureStream;
+    if (ncap) HTMLMediaElement.prototype.captureStream = function () { try { if (this instanceof HTMLVideoElement) capVideos.add(this); } catch {} return ncap.apply(this, arguments); };
+    const MR = window.MediaRecorder;
+    if (MR) window.MediaRecorder = new Proxy(MR, { construct(t, a, nt) { const r = Reflect.construct(t, a, nt); try { recorders.add(r); r.addEventListener('stop', () => recorders.delete(r)); } catch {} return r; } });
+  } catch {}
+
   ASS.prototype.addEventListener = function (type, fn, opt) {
     if (type === 'ended' && fn && this instanceof ABS) {
       try {
@@ -170,11 +180,22 @@
   }
 
   /* ---------- состояние и управление ---------- */
-  const U = { S: null, v: null, paused: false, hold: false, mine: new Set(), dragging: false, seeking: false, sitePausedMs: 0, rate: 1, quietUntil: 0 };
+  const U = { S: null, v: null, paused: false, hold: false, mine: new Set(), dragging: false, seeking: false, sitePausedMs: 0, rate: 1, quietUntil: 0, recPaused: new Set(), sidePaused: new Set() };
   /* Сайт при событии pause/play у ролика перезапускает показ (виден по логу: pause → emptied → loadstart). Наши паузы до сайта не пропускаем. */
   for (const t of ['pause', 'play']) window.addEventListener(t, (e) => { if (performance.now() < U.quietUntil && e.target instanceof HTMLVideoElement) e.stopImmediatePropagation(); }, true);
   const ctxOf = () => { const s = new Set(); byCtx.forEach((S) => { if (S.ctx.state !== 'closed') s.add(S.ctx); }); return s; };
-  const suspendAll = () => Promise.all([...ctxOf()].map((c) => { if (c.state === 'running') { U.mine.add(c); return c.suspend().catch(() => {}); } return null; }));
+  const suspendCtxs = (list) => Promise.all(list.map((c) => { if (c.state === 'running') { U.mine.add(c); return c.suspend().catch(() => {}); } return null; }));
+  const suspendAll = () => suspendCtxs([...ctxOf()]);                       // пауза: все звуки показа, включая идущие в запись
+  const suspendAudible = () => (U.S ? suspendCtxs([U.S.ctx]) : Promise.resolve()); // подвисание ролика: ждёт только то, что слышит игрок
+  const sideVideos = () => [...capVideos].filter((x) => x !== U.v && !x.ended);
+  const pauseRecording = () => {
+    sideVideos().forEach((x) => { if (!x.paused) { U.sidePaused.add(x); try { x.pause(); } catch {} } });
+    recorders.forEach((r) => { try { if (r.state === 'recording') { r.pause(); U.recPaused.add(r); } } catch {} });
+  };
+  const resumeRecording = () => {
+    U.recPaused.forEach((r) => { try { if (r.state === 'paused') r.resume(); } catch {} }); U.recPaused.clear();
+    U.sidePaused.forEach((x) => { try { if (x.paused && !x.ended) x.play().catch(() => {}); } catch {} }); U.sidePaused.clear();
+  };
   const resumeAll = () => { U.mine.forEach((c) => { try { if (c.state === 'suspended') c.resume().catch(() => {}); } catch {} }); U.mine.clear(); };
 
   function pickVideo() {
@@ -196,7 +217,11 @@
     }
     return best;
   }
-  const sameVideos = (v) => [...document.querySelectorAll('video')].filter((x) => x === v || (x.readyState > 0 && Math.abs(x.duration - v.duration) < 0.15));
+  const sameVideos = (v) => [...document.querySelectorAll('video')].filter((x) => {   // только видимые: скрытые видео записи не трогаем
+    if (x === v) return true;
+    if (capVideos.has(x) || x.readyState === 0 || Math.abs(x.duration - v.duration) >= 0.15) return false;
+    const r = x.getBoundingClientRect(); return r.width * r.height > 10000;
+  });
   function pickSession() {
     let best = null;
     byCtx.forEach((S, ctx) => {
@@ -213,6 +238,7 @@
   async function seekTo(t) {
     const S = U.S, v = U.v; if (!v || U.seeking || (!S && !U.vm)) return;
     if (U.vm) { try { v.currentTime = Math.max(0, Math.min(t, v.duration - 0.05)); } catch {} return; }
+    if (recorders.size) return;                              // идёт запись показа: перемотка испортила бы готовый ролик
     t = Math.max(0, Math.min(t, (v.duration || S.dur) - 0.05));
     U.seeking = true;
     try {
@@ -230,11 +256,11 @@
       else { try { if (v.ended || v.currentTime >= v.duration - 0.15) v.currentTime = 0; v.play().catch(() => {}); } catch {} }
       return;
     }
-    if (p) { U.paused = true; sameVideos(v).forEach((x) => { try { x.pause(); } catch {} }); suspendAll(); }
+    if (p) { U.paused = true; sameVideos(v).forEach((x) => { try { x.pause(); } catch {} }); pauseRecording(); suspendAll(); }
     else {
       const atEnd = position(S) >= (v.duration || S.dur) - 0.15;
       U.paused = false;
-      if (atEnd) seekTo(0); else resumeAll();
+      if (atEnd) seekTo(0); else { resumeAll(); resumeRecording(); }
       sameVideos(v).forEach((x) => { try { x.play().catch(() => {}); } catch {} });
     }
   }
@@ -269,7 +295,7 @@
   function hide() {
     if (bar && bar.el.style.display !== 'none') bar.el.style.display = 'none';
     if (U.v && U.rate !== 1) { sameVideos(U.v).forEach((x) => { try { x.playbackRate = 1; } catch {} }); U.rate = 1; }
-    if (U.key) { U.key = null; U.S = null; U.v = null; U.vm = false; U.paused = false; U.hold = false; resumeAll(); }
+    if (U.key) { U.key = null; U.S = null; U.v = null; U.vm = false; U.paused = false; U.hold = false; resumeAll(); resumeRecording(); }
   }
 
   function tick() {
@@ -284,6 +310,8 @@
     const b = ensureBar();
     if (b.el.style.display === 'none') b.el.style.display = '';
 
+    const canSeek = vm || recorders.size === 0;
+    if (b.rng.disabled === canSeek) { b.rng.disabled = !canSeek; b.rng.title = canSeek ? tr('Перемотка', 'Seek') : tr('Пока идёт запись ролика, перемотка отключена: после записи включится повторный просмотр с перемоткой', 'Seeking is off while the clip is being recorded; replay with seeking starts afterwards'); }
     if (vm) { U.paused = v.paused && !v.ended; pos = v.currentTime; }
     else {
     const ctx = S.ctx; pos = position(S);
@@ -292,10 +320,10 @@
       const sitePaused = v.paused && !v.ended && pos < dur - 0.3;
       U.sitePausedMs = sitePaused && !loading ? U.sitePausedMs + 100 : 0;
       if (sitePaused && U.sitePausedMs >= 2500) {          // сайт сам остановил ролик (например, пропала связь): замораживаем и звук, дальше — по кнопке ▶
-        U.paused = true; U.hold = false; suspendAll(); return;
+        U.paused = true; U.hold = false; pauseRecording(); suspendAll(); return;
       }
       const stalled = !v.ended && (loading || sitePaused);
-      if (stalled) { U.hold = true; if (ctx.state === 'running') suspendAll(); }
+      if (stalled) { U.hold = true; if (ctx.state === 'running') suspendAudible(); }
       else if (U.hold) { U.hold = false; resumeAll(); }
     }
 
