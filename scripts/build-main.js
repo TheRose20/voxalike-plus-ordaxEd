@@ -31,7 +31,6 @@ const files = [
   'automation-ui.js',
   'recording-studio.js',
   'results-top.js',
-  'lines-rail.js',
   'results-player.js',
   'player-stats-api.js',
 ];
