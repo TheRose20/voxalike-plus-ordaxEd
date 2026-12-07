@@ -4,6 +4,7 @@
 .vxp-count,
 .vxp-fxs,
 .vxp-toptable,
+.vxp-lrail,
 .vxp-rp,
 .in-game-room-chat {
     --vtr: #2b2b33;
@@ -1515,3 +1516,19 @@ canvas.vxp-auto-cv{width:100%;height:150px;display:block;border-radius:9px;backg
     .single-stage-control-deck > #vxp-panel > .vxp-brand,
     .single-stage-control-deck > #vxp-panel > .vxp-qhead { grid-column: 1 / -1; }
 }
+
+/* Порядок озвучки и реплики слева от сцены (lines-rail.js) */
+html.vxp-lrail-on .room-turn-order { display: none; }
+.vxp-lrail{position:fixed;z-index:2147483000;box-sizing:border-box;padding:12px 12px 10px;max-height:calc(100vh - 24px);overflow:auto;color:var(--vt);font-family:inherit;font-size:13px;line-height:1.3;background:radial-gradient(90% 40% at 0 0,rgba(var(--va3),.08),transparent 60%),var(--vcard);border:1px solid var(--vl2);border-top:2px solid var(--va);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.vxp-lr-title{font-weight:800;font-size:14px;letter-spacing:.02em;margin-bottom:8px}
+.vxp-lr-row{padding:7px 8px;margin-top:5px;border:1px solid var(--vl);border-radius:9px;background:var(--v1)}
+.vxp-lr-row.done{opacity:.55}
+.vxp-lr-row.cur{border-color:#ffd166;background:rgba(255,209,102,.1)}
+.vxp-lr-row.next{border-color:#78acd2;background:rgba(120,172,210,.1)}
+.vxp-lr-row.me{border-bottom:3px solid #48e0c6}
+.vxp-lr-who{display:flex;align-items:center;gap:6px;min-width:0}
+.vxp-lr-n{flex:0 0 auto;min-width:16px;color:var(--vd);font-size:11px}
+.vxp-lr-ava{flex:0 0 auto;width:20px;height:20px;border-radius:50%;object-fit:cover;background:var(--vl2);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.vxp-lr-name{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vxp-lr-role{margin-left:auto;flex:0 0 auto;color:var(--vd);font-size:11px}
+.vxp-lr-text{margin-top:4px;color:var(--vt);font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}
