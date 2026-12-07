@@ -1559,3 +1559,15 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb {
 html:has(.single-stage-control-deck)::-webkit-scrollbar-thumb:hover,
 html:has(.single-stage-control-deck) body::-webkit-scrollbar-thumb:hover,
 html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:hover { background: rgba(255, 90, 0, .85); background-clip: padding-box; }
+
+/* 1.55.11: компактная панель на обычной странице игры (не студия) */
+.single-stage-control-deck > #vxp-panel { gap: 8px; }
+.single-stage-control-deck > #vxp-panel > .vxp-sec { padding: 7px 9px; gap: 5px; }
+.single-stage-control-deck > #vxp-panel .vxp-kdial { width: 42px; height: 42px; }
+.single-stage-control-deck > #vxp-panel .vxp-kbox { padding: 2px 4px; }
+.single-stage-control-deck > #vxp-panel .vxp-knobrow { gap: 4px; }
+.single-stage-control-deck > #vxp-panel .vxp-knob .vxp-kl { font-size: 10px; }
+.single-stage-control-deck > #vxp-panel .vxp-knob output { font-size: 11px; }
+@media (min-width: 1400px) {
+    .single-stage-control-deck > #vxp-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
