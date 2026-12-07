@@ -36,7 +36,7 @@
     function tick() {
       const st = room.state, g = st && st.game;
       const items = g && Array.isArray(g.assignments) ? g.assignments : [];
-      const sr = settings.linesRail !== false && items.length && qs('.room-turn-order') ? sceneRect() : null;
+      const sr = settings.linesRail !== false && items.length && qs('.room-turn-order') && !qs('.vxp-studio') ? sceneRect() : null;
       if (!sr || sr.left < NEED_LEFT) {
         if (box) box.style.display = 'none';
         document.documentElement.classList.remove('vxp-lrail-on');
