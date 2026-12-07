@@ -23,12 +23,13 @@
           ? h('img', { class: 'vxp-lr-ava', src: p.avatarUrl, alt: '', onerror: (ev) => { ev.target.replaceWith(h('span', { class: 'vxp-lr-ava' }, String(a.playerName || '?').slice(0, 1))); } })
           : h('span', { class: 'vxp-lr-ava' }, String(a.playerName || '?').slice(0, 1));
         return h('div', { class: 'vxp-lr-row' + state + (a.playerId === me ? ' me' : ''), title: a.title || '' },
-          h('div', { class: 'vxp-lr-who' },
-            h('span', { class: 'vxp-lr-n' }, a.index + 1),
-            ava,
-            h('span', { class: 'vxp-lr-name' }, a.playerName || '?'),
-            a.role ? h('span', { class: 'vxp-lr-role' }, a.role) : null),
-          h('div', { class: 'vxp-lr-text' }, String(a.caption || '').replace(/@@/g, ' ')));
+          ava,
+          h('div', { class: 'vxp-lr-body' },
+            h('div', { class: 'vxp-lr-who' },
+              h('span', { class: 'vxp-lr-n' }, a.index + 1),
+              h('span', { class: 'vxp-lr-name' }, a.playerName || '?'),
+              a.role ? h('span', { class: 'vxp-lr-role' }, a.role) : null),
+            h('div', { class: 'vxp-lr-text' }, String(a.caption || '').replace(/@@/g, ' '))));
       });
       box.replaceChildren(h('div', { class: 'vxp-lr-title' }, tr('Порядок озвучки', 'Dubbing order')), ...list);
     }
@@ -51,11 +52,10 @@
       document.documentElement.classList.add('vxp-lrail-on');
       box.style.display = '';
       box.style.left = '16px';
-      box.style.width = Math.min(330, sr.left - 32) + 'px';
-      box.style.top = Math.max(12, sr.top) + 'px';
+      box.style.width = Math.min(440, sr.left - 32) + 'px';
+      box.style.top = Math.max(12, sr.top + (window.scrollY || document.documentElement.scrollTop || 0)) + 'px';
     }
 
     setInterval(() => { try { tick(); } catch (e) { console.warn('[Voxalike+OrdaxEd]', e); } }, 400);
-    window.addEventListener('scroll', () => { try { if (box && box.style.display !== 'none') tick(); } catch {} }, { passive: true, capture: true });
     window.addEventListener('resize', () => { try { tick(); } catch {} });
   })();
