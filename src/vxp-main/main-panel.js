@@ -158,7 +158,8 @@
     const sig = live ? JSON.stringify([g.currentAssignmentIndex, g.takes.length, [...queue.entries()].map(([k, v]) => k + v.status), settings.autoSubmit]) : 'logo';
     if (sig === panel.lastQueueSig && box.childElementCount) return;
     panel.lastQueueSig = sig;
-    if (!live) { box.replaceChildren(brandLogo('wide')); return; }
+    box.style.display = live ? '' : 'none';
+    if (!live) { box.replaceChildren(); return; }
     const left = mine.filter((a) => ['todo', 'now'].includes(lineStatus(g, a)));
     const done = mine.length - left.length;
     const ready = mine.filter((a) => lineStatus(g, a) === 'ready');   // записаны, но ещё не отправлены — в студию можно вернуться и переписать
