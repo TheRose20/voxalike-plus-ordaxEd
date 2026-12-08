@@ -186,8 +186,7 @@
             studioSec('space', tr('Пространство', 'Space'), fx.space),
             studioSec('rec', tr('Запись', 'Recording'), micControls(), guide, timingControls()),
             studioSec('set', tr('Настройки', 'Settings'),
-              checkbox({ label: tr('Тишина на сайте, пока студия открыта', 'Silence the site while the studio is open'), get: () => settings.quietSite, set: (v) => { settings.quietSite = v; saveSettings(); v ? quietOn() : quietOff(); }, title: tr('Глушит чужие аудио и видео на вкладке игры (звук из игры через Web Audio не затрагивается)', 'Mutes other audio/video on the game tab (Web Audio output of the game is not affected)') }),
-              themeControl(), langControl()),
+              checkbox({ label: tr('Тишина на сайте, пока студия открыта', 'Silence the site while the studio is open'), get: () => settings.quietSite, set: (v) => { settings.quietSite = v; saveSettings(); v ? quietOn() : quietOff(); }, title: tr('Глушит чужие аудио и видео на вкладке игры (звук из игры через Web Audio не затрагивается)', 'Mutes other audio/video on the game tab (Web Audio output of the game is not affected)') })),
             h('div', { class: 'vxp-sec' }, h('div', { class: 'vxp-hint' },
               tr('Записанные реплики ждут в очереди и отправляются сами, как только подходит ваш ход. Очередь сохраняется на диск и переживает F5, но вкладку лучше не закрывать до конца игры.', 'Recorded lines wait in the queue and are sent automatically when your turn comes. The queue is kept on disk and survives F5, but keep the tab open until the game ends.'))))));
       this.keyHandler = (e) => this.onKey(e);
