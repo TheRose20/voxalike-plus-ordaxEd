@@ -24,7 +24,7 @@
 (() => {
   'use strict';
   if (window.__VXP__) return;
-  const VERSION = '1.56.5';
+  const VERSION = '1.56.6';
   const VXP = (window.__VXP__ = { version: VERSION });
   const IS_FF = /firefox/i.test(navigator.userAgent);
   // postMessage is deliberately not an authentication mechanism: the site can use
@@ -323,9 +323,10 @@
   const LIGHT_VARS = '--vb:#f4f4f7;--v1:#ffffff;--v2:#f1f1f5;--v3:#e7e7ee;--vl:rgba(0,0,0,.1);--vl2:rgba(0,0,0,.2);--vt:#16161c;--vd:rgba(22,22,28,.62);--vtr:#d3d3dd;--vtr2:#dcdce4;--vh:#dcdce6;--vp0:#ffffff;--vp1:#f0f0f5;--vcard:#fafafc;--vov:rgba(235,235,242,.86);--vok:#0aa66a;--vw:#c77d00;--vr:#d62c3e;--vo:#5d6b80;';
   /** Текущие цвета темы (для canvas и CSS). */
   const THEME = { id: 'ordax', acc: '#ff5a00', acc2: '#ff8a3d', rgb: '255,90,0', mine: '#ff8a3d', mineRGB: '255,138,61', sel: '#ffd9bf' };
+  const hueOf = (hx) => { const [r, g, b] = hexRgb(hx).map((v) => v / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); if (!d) return 174; const k = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (k * 60 + 360) % 360; };
   function themeStyleText() {
     const light = THEME.id === 'light';
-    return '.vxp-panel,.vxp-studio,.vxp-toasts,.vxp-count,.in-game-room-chat{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';' + (light ? LIGHT_VARS : '') + '}.vxp-fxs{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + '}';
+    return '.vxp-panel,.vxp-studio,.vxp-toasts,.vxp-count,.in-game-room-chat{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';' + (light ? LIGHT_VARS : '') + '}.vxp-fxs{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + '}.single-stage-control-deck,.vxp-turntip,.round-slot.has-room-turn-order,html:has(.single-stage-control-deck){--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';--vxp-wave-hue:' + Math.round(hueOf(THEME.acc) - 174) + 'deg}';
   }
   function computeTheme() {
     let spec = THEMES.find((t) => t[0] === settings.theme) || THEMES[0], acc = spec[3], acc2 = spec[4];

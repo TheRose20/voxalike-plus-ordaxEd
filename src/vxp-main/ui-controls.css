@@ -6,6 +6,8 @@
 .vxp-toptable,
 .vxp-rp,
 .single-stage-control-deck,
+.vxp-turntip,
+.round-slot.has-room-turn-order,
 .in-game-room-chat {
     --vtr: #2b2b33;
     --vtr2: #1d1d23;
@@ -1538,15 +1540,18 @@ canvas.vxp-auto-cv{width:100%;height:150px;display:block;border-radius:9px;backg
     color: var(--vt); transform: none; border-color: var(--va2); background: var(--v3);
 }
 .single-stage-control-deck .single-stage-actions .stage-record-button:hover:not(:disabled) {
-    background: linear-gradient(180deg, rgba(var(--va3), .42), rgba(var(--va3), .2));
+    background: linear-gradient(180deg, rgba(var(--va3), .42), rgba(var(--va3), .2)); box-shadow: none; transform: none;
 }
+.single-stage-control-deck .single-stage-actions .stage-replay-button:active:not(:disabled),
+.single-stage-control-deck .single-stage-actions .stage-record-button:active:not(:disabled),
+.single-stage-control-deck .single-stage-actions .stage-record-button:focus-visible { box-shadow: none; transform: none; }
 .single-stage-control-deck .single-stage-actions .stage-replay-button:disabled,
 .single-stage-control-deck .single-stage-actions .stage-record-button:disabled { opacity: .5; }
 
 /* Экран игры: полоса прокрутки страницы в тёмном стиле студии (только когда на странице есть сцена игры) */
 html:has(.single-stage-control-deck),
 html:has(.single-stage-control-deck) body,
-html:has(.single-stage-control-deck) .immersive-shell { scrollbar-width: thin; scrollbar-color: rgba(255, 90, 0, .55) #0b0b0e; }
+html:has(.single-stage-control-deck) .immersive-shell { scrollbar-width: thin; scrollbar-color: rgba(var(--va3), .55) #0b0b0e; }
 html:has(.single-stage-control-deck)::-webkit-scrollbar,
 html:has(.single-stage-control-deck) body::-webkit-scrollbar,
 html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -1555,10 +1560,10 @@ html:has(.single-stage-control-deck) body::-webkit-scrollbar-track,
 html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-track { background: #0b0b0e; }
 html:has(.single-stage-control-deck)::-webkit-scrollbar-thumb,
 html:has(.single-stage-control-deck) body::-webkit-scrollbar-thumb,
-html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb { background: rgba(255, 90, 0, .5); border-radius: 8px; border: 2px solid #0b0b0e; background-clip: padding-box; }
+html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb { background: rgba(var(--va3), .5); border-radius: 8px; border: 2px solid #0b0b0e; background-clip: padding-box; }
 html:has(.single-stage-control-deck)::-webkit-scrollbar-thumb:hover,
 html:has(.single-stage-control-deck) body::-webkit-scrollbar-thumb:hover,
-html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:hover { background: rgba(255, 90, 0, .85); background-clip: padding-box; }
+html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:hover { background: rgba(var(--va3), .85); background-clip: padding-box; }
 
 /* 1.55.11: компактная панель на обычной странице игры (не студия) */
 .single-stage-control-deck > #vxp-panel { gap: 8px; }
@@ -1598,7 +1603,7 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
 }
 
 /* волна оригинала: из бирюзового в оранжевый акцент мода */
-.single-stage-control-deck .single-stage-waveform.waveform-frame canvas { filter: hue-rotate(-152deg) saturate(1.05); }
+.single-stage-control-deck .single-stage-waveform.waveform-frame canvas { filter: hue-rotate(var(--vxp-wave-hue, -152deg)) saturate(1.05); }
 
 /* 1.56.1: кнопки после записи («Повтор», «Моя запись», «Retry», «Next» и т.п.) в тёмном стиле мода, «Next» с оранжевым акцентом */
 .single-stage-control-deck.single-stage-control-deck :is(.single-stage-actions, .room-review-actions, .multiplayer-stage-actions, .room-waiting-controls) .ghost-button:not(.stage-record-button),
@@ -1642,10 +1647,10 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
     .room-turn-order .room-turn-track { flex-direction: column; gap: 6px; padding: 2px 0 0; }
     .room-turn-order .room-turn-card { flex: none; width: 100%; }
     .room-turn-order .room-turn-card.is-next .room-turn-identity::after {
-        content: 'Следующий'; display: block; margin-top: 1px; color: #9ccbff; font-size: .62rem; font-weight: 800; letter-spacing: .02em;
+        content: 'Следующий'; display: block; margin-top: 1px; color: var(--vd); font-size: .62rem; font-weight: 800; letter-spacing: .02em;
     }
     .room-turn-order .room-turn-card.is-current .room-turn-identity::after {
-        content: 'Сейчас озвучивает'; display: block; margin-top: 1px; color: #ffd166; font-size: .62rem; font-weight: 800; letter-spacing: .02em;
+        content: 'Сейчас озвучивает'; display: block; margin-top: 1px; color: var(--va2); font-size: .62rem; font-weight: 800; letter-spacing: .02em;
     }
     .round-slot.has-room-turn-order .single-performance-stage .talk-stage-frame.stage-zoomed {
         width: var(--vxp-w); aspect-ratio: 16 / 9; height: auto;
@@ -1654,17 +1659,40 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
         width: 64%; left: 18%;
     }
     .single-stage-control-deck .single-stage-status.compact.multiplayer-turn-status::after {
-        content: 'Сетевая игра'; margin-left: auto; color: #4ee7d2; font-size: .8rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
+        content: 'Сетевая игра'; margin-left: auto; color: var(--va2); font-size: .8rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
     }
 }
 
 /* окошко с текстом реплики по наведению на плашку очереди */
 .vxp-turntip {
     position: fixed; z-index: 2147483000; max-width: 360px; padding: 10px 14px; border-radius: 12px;
-    background: #0b0b0e; border: 1px solid rgba(255, 90, 0, .7); box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
+    background: #0b0b0e; border: 1px solid rgba(var(--va3), .7); box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
     color: #f7f7ff; pointer-events: none; opacity: 0; transform: translateX(8px); transition: opacity .12s ease, transform .12s ease;
     font-family: inherit;
 }
 .vxp-turntip.on { opacity: 1; transform: none; }
-.vxp-turntip-role { color: #ff8a3d; font-size: .66rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.vxp-turntip-role { color: var(--va2); font-size: .66rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
 .vxp-turntip-text { font-size: .95rem; font-weight: 800; line-height: 1.3; }
+
+/* 1.56.6: «Listen to Take» в стиле мода; плитки игроков (аватар + ник) в блоке ожидания */
+.single-stage-control-deck.single-stage-control-deck .multiplayer-waiting-actions .room-waiting-controls.room-waiting-controls > .shared-take-preview-button {
+    background: linear-gradient(180deg, rgba(var(--va3), .42), rgba(var(--va3), .18)); color: var(--vt);
+    border: 1px solid rgba(var(--va3), .75); border-radius: 12px; box-shadow: none; transform: none; font-weight: 800; text-shadow: none;
+}
+.single-stage-control-deck.single-stage-control-deck .multiplayer-waiting-actions .room-waiting-controls.room-waiting-controls > .shared-take-preview-button:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(var(--va3), .56), rgba(var(--va3), .26)); border-color: var(--va2); color: var(--vt); box-shadow: none; transform: none;
+}
+.single-stage-control-deck.single-stage-control-deck .multiplayer-waiting-actions .room-waiting-controls.room-waiting-controls > .shared-take-preview-button:disabled {
+    background: var(--v2); border-color: var(--vl2); color: var(--vd); opacity: .6;
+}
+.vxp-tiles { min-width: 0; padding: 0; margin: 0; }
+.vxp-tiles .room-turn-viewport { overflow: visible; mask-image: none; -webkit-mask-image: none; }
+.vxp-tiles .room-turn-track { display: flex; flex-direction: column; gap: 6px; padding: 0; margin: 0; list-style: none; transform: none; }
+.vxp-tiles .room-turn-card { flex: none; width: 100%; min-width: 0; margin: 0; }
+.vxp-tiles .room-turn-card.is-current .room-turn-identity::after { content: 'Сейчас озвучивает'; display: block; margin-top: 1px; color: var(--va2); font-size: .62rem; font-weight: 800; letter-spacing: .02em; }
+.vxp-tiles .room-turn-card.is-next .room-turn-identity::after { content: 'Следующий'; display: block; margin-top: 1px; color: var(--vd); font-size: .62rem; font-weight: 800; letter-spacing: .02em; }
+.multiplayer-waiting-actions:has(> .vxp-tiles) > :not(.vxp-tiles):not(.room-waiting-controls) { display: none; }
+.multiplayer-waiting-actions .vxp-tiles .room-turn-person { display: flex; align-items: center; gap: 7px; }
+.multiplayer-waiting-actions .vxp-tiles .room-turn-viewport { display: block; }
+.multiplayer-waiting-actions .vxp-tiles .room-turn-identity { display: block; gap: 0; }
+.multiplayer-waiting-actions > .vxp-tiles.room-turn-order { padding: 0; margin: 0; width: 100%; background: none; border: 0; }

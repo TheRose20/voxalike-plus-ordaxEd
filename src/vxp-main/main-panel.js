@@ -197,6 +197,31 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver); else startObserver();
   setInterval(() => { try { refreshPanel(false); } catch (e) { console.warn('[Voxalike+OrdaxEd]', e); } }, 400);
 
+  /* Сетевая игра, ожидание: вместо строк «X is up / Next: Y» плитки с аватаром (копии плашек «Порядок озвучки») */
+  (() => {
+    let sig = '';
+    const sync = () => {
+      const box = document.querySelector('.single-stage-control-deck .multiplayer-waiting-actions');
+      if (!box) { sig = ''; return; }
+      const cur = document.querySelector('.round-slot.has-room-turn-order .room-turn-order .room-turn-card.is-current');
+      const nxt = document.querySelector('.round-slot.has-room-turn-order .room-turn-order .room-turn-card.is-next');
+      let tiles = box.querySelector(':scope > .vxp-tiles');
+      if (!cur) { if (tiles) tiles.remove(); sig = ''; return; }
+      const s2 = cur.outerHTML + (nxt ? nxt.outerHTML : '');
+      if (tiles && s2 === sig) return;
+      sig = s2;
+      // копируем цепочку родителей плашки (viewport/track), чтобы работали стили сайта
+      const chain = [];
+      for (let n = cur.parentElement; n && !n.classList.contains('room-turn-order'); n = n.parentElement) chain.unshift(n);
+      let inner = document.createElement('div');
+      const root = inner; root.className = 'vxp-tiles room-turn-order';
+      for (const n of chain) { const c = n.cloneNode(false); inner.append(c); inner = c; }
+      inner.append(cur.cloneNode(true), ...(nxt ? [nxt.cloneNode(true)] : []));
+      if (tiles) tiles.replaceWith(root); else box.prepend(root);
+    };
+    setInterval(() => { try { sync(); } catch (e) { /* не критично */ } }, 400);
+  })();
+
   /* Сетевая игра: по наведению на плашку «Порядок озвучки» выезжает окошко с текстом реплики (из состояния комнаты) */
   (() => {
     let tip = null;
