@@ -24,7 +24,7 @@
 (() => {
   'use strict';
   if (window.__VXP__) return;
-  const VERSION = '1.55.12';
+  const VERSION = '1.56.0';
   const VXP = (window.__VXP__ = { version: VERSION });
   const IS_FF = /firefox/i.test(navigator.userAgent);
   // postMessage is deliberately not an authentication mechanism: the site can use
@@ -213,7 +213,6 @@
     settings.flagsMig = 1;
     if (settings.fx.lowcut && !settings.fx.eq[0].on) Object.assign(settings.fx.eq[0], { on: true, f: 90, q: 0.71 });
     settings.fx.lowcut = false; settings.fx.underwater = false;
-    try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch {}
   }
   if (settings.collapsed.app === undefined) settings.collapsed.app = true;
   if (settings.collapsed.diag === undefined) settings.collapsed.diag = true;
