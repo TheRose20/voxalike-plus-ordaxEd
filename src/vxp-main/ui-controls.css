@@ -1599,3 +1599,28 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
 
 /* волна оригинала: из бирюзового в оранжевый акцент мода */
 .single-stage-control-deck .single-stage-waveform.waveform-frame canvas { filter: hue-rotate(-152deg) saturate(1.05); }
+
+/* 1.56.1: кнопки после записи («Повтор», «Моя запись», «Retry», «Next» и т.п.) в тёмном стиле мода, «Next» с оранжевым акцентом */
+.single-stage-control-deck.single-stage-control-deck :is(.single-stage-actions, .room-review-actions, .multiplayer-stage-actions, .room-waiting-controls) .ghost-button:not(.stage-record-button),
+.single-stage-control-deck.single-stage-control-deck .multiplayer-stage-actions > .ghost-button:not(.stage-replay-button) {
+    background: var(--v2); color: var(--vt); border: 1px solid var(--vl2); border-radius: 12px;
+    box-shadow: none; transform: none; font-weight: 800; letter-spacing: .02em; text-shadow: none;
+}
+.single-stage-control-deck.single-stage-control-deck :is(.single-stage-actions, .room-review-actions, .multiplayer-stage-actions, .room-waiting-controls) .ghost-button:not(.stage-record-button):hover:not(:disabled),
+.single-stage-control-deck.single-stage-control-deck .multiplayer-stage-actions > .ghost-button:not(.stage-replay-button):hover:not(:disabled) {
+    background: var(--v3); color: var(--vt); border-color: var(--va2); transform: none; box-shadow: none;
+}
+.single-stage-control-deck.single-stage-control-deck :is(.single-stage-actions, .room-review-actions, .multiplayer-stage-actions, .room-waiting-controls) .ghost-button:not(.stage-record-button):active:not(:disabled) { transform: none; box-shadow: none; }
+.single-stage-control-deck.single-stage-control-deck :is(.single-stage-actions, .room-review-actions, .multiplayer-stage-actions, .room-waiting-controls) .ghost-button:not(.stage-record-button):disabled { opacity: .5; }
+.single-stage-control-deck.single-stage-control-deck :is(.single-stage-actions, .room-waiting-controls) .ghost-button.is-playing {
+    background: linear-gradient(180deg, rgba(var(--va3), .30), rgba(var(--va3), .12)); color: var(--vt); border-color: rgba(var(--va3), .65); box-shadow: none;
+}
+.single-stage-control-deck.single-stage-control-deck .single-stage-actions .next-turn-button.next-turn-button {
+    background: linear-gradient(180deg, rgba(var(--va3), .42), rgba(var(--va3), .18)); color: var(--vt);
+    border: 1px solid rgba(var(--va3), .75); border-radius: 12px; box-shadow: none; transform: none; font-weight: 800;
+}
+.single-stage-control-deck.single-stage-control-deck .single-stage-actions .next-turn-button.next-turn-button:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(var(--va3), .56), rgba(var(--va3), .26)); color: var(--vt); border-color: var(--va2); transform: none; box-shadow: none;
+}
+.single-stage-control-deck.single-stage-control-deck .single-stage-actions .next-turn-button.next-turn-button:active:not(:disabled) { transform: none; box-shadow: none; }
+.single-stage-control-deck.single-stage-control-deck .single-stage-actions .next-turn-button.next-turn-button:disabled { opacity: .5; }
