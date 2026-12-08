@@ -1568,6 +1568,34 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
 .single-stage-control-deck > #vxp-panel .vxp-knobrow { gap: 4px; }
 .single-stage-control-deck > #vxp-panel .vxp-knob .vxp-kl { font-size: 10px; }
 .single-stage-control-deck > #vxp-panel .vxp-knob output { font-size: 11px; }
+/* 1.55.12: блоки идут колонками без дыр; на узком экране обёртки колонок прозрачны */
+.vxp-cols, .vxp-col { display: contents; }
 @media (min-width: 1400px) {
-    .single-stage-control-deck > #vxp-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .single-stage-control-deck > #vxp-panel > .vxp-cols { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; }
+    .single-stage-control-deck > #vxp-panel > .vxp-cols > .vxp-col { display: grid; gap: 8px; min-width: 0; align-content: start; }
 }
+/* внутренние карточки (Голос, Шумодав, Реверберация...) компактнее */
+.single-stage-control-deck > #vxp-panel .vxp-pn { padding: 6px 9px 8px; }
+.single-stage-control-deck > #vxp-panel .vxp-pnh { min-height: 20px; }
+.single-stage-control-deck > #vxp-panel .vxp-fxpair { gap: 6px; }
+/* шумодав: режимы в один ряд, под ними крутилка силы */
+.single-stage-control-deck > #vxp-panel .vxp-nrgrid { grid-template-columns: 1fr; gap: 4px; }
+.single-stage-control-deck > #vxp-panel .vxp-nrgrid .vxp-nrsel { order: -1; }
+.single-stage-control-deck > #vxp-panel .vxp-nntiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.single-stage-control-deck > #vxp-panel .vxp-nntile { height: 26px; font-size: 10.5px; padding: 0 4px; }
+.single-stage-control-deck > #vxp-panel .vxp-nrgrid > .vxp-knob { justify-self: center; }
+
+/* рамка сцены на всю ширину блока управления (видео остаётся прежнего размера по центру) */
+.has-room-turn-order .single-performance-stage .talk-stage-frame.stage-zoomed {
+    --vxp-oldw: min(1640px, 100vw - 40px, 177.778vh - 650px);
+    width: min(1640px, 100vw - 40px, 177.778vh - 480px);
+    aspect-ratio: auto;
+    height: calc(var(--vxp-oldw) * 0.5625);
+}
+.has-room-turn-order .single-performance-stage .talk-stage-frame.stage-zoomed .performance-screen {
+    width: calc(var(--vxp-oldw) * 0.64);
+    left: calc(50% - var(--vxp-oldw) * 0.32);
+}
+
+/* волна оригинала: из бирюзового в оранжевый акцент мода */
+.single-stage-control-deck .single-stage-waveform.waveform-frame canvas { filter: hue-rotate(-152deg) saturate(1.05); }
