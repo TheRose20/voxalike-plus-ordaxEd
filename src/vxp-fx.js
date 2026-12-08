@@ -7,8 +7,8 @@
  */
 (() => {
   'use strict';
-  const NAME = 'fx', VERSION = '1.3.0';
-  const KEY = 'vxp-fx:v1';
+  const NAME = 'fx', VERSION = '1.1.0';
+
 
   /* ---------------- параметры ---------------- */
   const DEF = {
@@ -313,13 +313,13 @@
 @media(max-width:700px){.vfx-body{grid-template-columns:1fr}.vfx-slots{grid-template-columns:repeat(2,1fr)}.vfx-bar{height:90px;width:100%}.vfx-side{grid-template-rows:auto}}
 `;
 
-  const init = (api) => {
+  const init = async (api) => {
     const { h, tr, settings, saveSettings, checkbox, toast } = api;
     const dsp = api.dsp || window.__VXP__.dsp;
-    let st = {};
-    try { st = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+    const storage = window.__VXP__.storage;
+    const st = await storage.preference('vxpFxSettings');
     if (!Array.isArray(st.mine)) st.mine = [];
-    const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+    const keep = () => storage.request('settings.set', { vxpFxSettings: JSON.parse(JSON.stringify(st)) }).catch(error => console.warn('[VXP] FX settings save failed', error));
     window.__VXP__.voxfx = { version: VERSION, process: (x, sr, P) => process(x, sr, P, dsp), presets: PRESETS, defaults: DEF };
 
     const cur = () => settings.fx.vox || { on: false };
@@ -405,6 +405,11 @@
       return el;
     }
 
+    let closeStudio = null;
+    api.onBus('language', () => {
+      const ctx = ctxNow;
+      if (closeStudio && ctx) { closeStudio(); openStudio(ctx); }
+    });
     /* ---- сборка окна ---- */
     function openStudio(ctx) {
       const D = api.hostDoc ? api.hostDoc() : document;
@@ -414,7 +419,8 @@
       const styleEl = h('style', null, CSS);
       const defs = h('div', { style: 'position:absolute;width:0;height:0;overflow:hidden' });
       defs.innerHTML = '<svg width="0" height="0"><defs><radialGradient id="vfxg" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#3b4050"/><stop offset=".55" stop-color="#1b1e27"/><stop offset="1" stop-color="#0d0f14"/></radialGradient></defs></svg>';
-      const close = () => { D.removeEventListener('keydown', onKey, true); ov.remove(); ctxNow = null; };
+      const close = () => { D.removeEventListener('keydown', onKey, true); ov.remove(); ctxNow = null; closeStudio = null; };
+      closeStudio = close;
       const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
       D.addEventListener('keydown', onKey, true);
       ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
@@ -507,6 +513,7 @@
     });
   };
 
-  if (window.__VXP__ && window.__VXP__.registerModule) window.__VXP__.registerModule(NAME, init);
-  else (window.__VXP_PLUGINS__ = window.__VXP_PLUGINS__ || []).push({ name: NAME, init });
+  const start = api => { init(api).catch(error => console.warn('[VXP] FX settings initialization failed', error)); };
+  if (window.__VXP__ && window.__VXP__.registerModule) window.__VXP__.registerModule(NAME, start);
+  else (window.__VXP_PLUGINS__ = window.__VXP_PLUGINS__ || []).push({ name: NAME, init: start });
 })();

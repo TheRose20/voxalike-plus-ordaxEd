@@ -1,5 +1,6 @@
 {
   "manifest_version": 3,
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxcARDn1exCDhp3nIpCvTVSZLnjWTDSiPxG1d1Tn9i7PL8PSN7H8e3v+cBhOstNsrWxPPVBubaHXncUPv2DaCaRRtZGWwfbtX1wTAEU63FyaZlNOY2vnEMtuX+ZhMX2SKgiPZBfin6v91/OC7J6EUKkGEppPV3SQYE6J/G/3TN5Xn80Ku5UiAx+KuZAQkWwZq5m1IlALM4VnPb8YT3wULpHRqCQHuTN3zXSjoj2eKvt5RPZuanh2jBC7yh+aw20U2hS6G7KlfTwbctZtCWHVpUIhA5wI9yBC+QgDTAj5Pbqja2F6BlE3m1ZsK7BaxPX1z6ObNpKVhnmlQZ3he1AM31QIDAQAB",
   "name": "Voxalike+ordaxEd",
   "version": "1.55.12",
   "description": "Улучшения для Voxalike: две дорожки со сдвигом, питч и громкость, усиление микрофона, отсчёт 3-2-1, буфер записи, запись всех своих реплик заранее с авто-отправкой.",
@@ -10,22 +11,34 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "Voxalike+",
+    "default_title": "Voxalike+OrdaxEd",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
     }
   },
+  "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": ["https://voxalike.com/*", "https://www.voxalike.com/*"],
-      "js": ["vxp-main.js", "vxp-bg.js", "vxp-fx.js","vxp-denoise.js","vxp-room.js", "vxp-lobby-shared.js", "vxp-lobby.js", "vxp-lobby-roles.js", "vxp-lobby-role-chat.js"],
-      "css": ["ui-controls.css", "vxp-lobby.css"],
+      "js": ["vxp-main.js", "vxp-bg.js", "vxp-fx.js","vxp-denoise.js","vxp-room.js", "vxp-lobby-shared.js", "vxp-lobby.js", "vxp-lobby-roles.js", "vxp-lobby-role-chat.js", "vxp-mod-library.js"],
+      "css": ["ui-controls.css", "vxp-lobby.css", "vxp-mod-library.css", "vxp-bg.css"],
       "run_at": "document_start",
       "world": "MAIN",
       "all_frames": false
+    },
+    {
+      "matches": ["https://voxalike.com/*", "https://www.voxalike.com/*"],
+      "js": ["vxp-mod-library-settings.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED",
+      "all_frames": false
     }
   ],
+  "background": {
+    "service_worker": "vxp-storage-host.js"
+  },
+  "host_permissions": ["https://voxalike.com/*", "https://www.voxalike.com/*"],
   "minimum_chrome_version": "111"
 }

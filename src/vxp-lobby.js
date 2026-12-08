@@ -100,7 +100,11 @@
       queueMicrotask(syncReadyButtons);
     }, true);
 
-    const SETTINGS_KEY = 'vxp-lobby:settings:v1';
+    let lobbyPreferences = {}, lobbyHydrated = false, pendingLobby = {};
+    window.__VXP__.storage.preference('vxpLobbySettings').then(values => {
+      lobbyPreferences = { ...values, ...pendingLobby }; lobbyHydrated = true;
+      if (Object.keys(pendingLobby).length) saveSettings(lobbyPreferences);
+    }).catch(error => console.warn('[VXP] lobby settings initialization failed', error));
     let installStatusKey = '';
     let installStatus = null;
     let installStatusPending = false;
@@ -148,21 +152,11 @@
     }
     // Установка и удаление могут закончиться без изменения состояния комнаты.
     setInterval(refreshReadyInstallStatus, 3000);
-    function loadSettings() {
-      try {
-        const raw = localStorage.getItem(SETTINGS_KEY);
-        return raw ? JSON.parse(raw) : {};
-      } catch (err) {
-        console.warn('[Voxalike+OrdaxEd] lobby settings load', err);
-        return {};
-      }
-    }
+    function loadSettings() { return lobbyPreferences; }
     function saveSettings(settings) {
-      try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-      } catch (err) {
-        console.warn('[Voxalike+OrdaxEd] lobby settings save', err);
-      }
+      lobbyPreferences = settings;
+      if (!lobbyHydrated) { pendingLobby = { ...pendingLobby, ...settings }; return; }
+      window.__VXP__.storage.request('settings.set', { vxpLobbySettings: settings }).catch(error => console.warn('[VXP] lobby settings save failed', error));
     }
     // Настройки комнаты (режим, лимит игроков, назначение, re-records).
     // Селекторы сверены с разметкой снапшота chat/not grid.
