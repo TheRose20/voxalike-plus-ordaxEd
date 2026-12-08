@@ -1624,3 +1624,33 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
 }
 .single-stage-control-deck.single-stage-control-deck .single-stage-actions .next-turn-button.next-turn-button:active:not(:disabled) { transform: none; box-shadow: none; }
 .single-stage-control-deck.single-stage-control-deck .single-stage-actions .next-turn-button.next-turn-button:disabled { opacity: .5; }
+
+/* 1.56.2: сетевая игра на широком экране. Заголовок убран, плашки «Порядок озвучки» столбиком справа от сцены, сцена крупнее */
+@media (min-width: 1300px) {
+    main.immersive-shell:has(.round-slot.has-room-turn-order) { position: relative; }
+    main.immersive-shell:has(.round-slot.has-room-turn-order) > .screen-toolbar {
+        position: absolute; top: 0; left: 0; width: auto; min-height: 0; padding: 8px 12px; z-index: 5;
+    }
+    main.immersive-shell:has(.round-slot.has-room-turn-order) > .screen-toolbar .screen-title,
+    main.immersive-shell:has(.round-slot.has-room-turn-order) > .screen-toolbar .toolbar-spacer { display: none; }
+
+    .round-slot.has-room-turn-order { --vxp-w: min(1640px, 100vw - 460px, 177.778vh - 480px); position: relative; padding-top: 10px; box-sizing: border-box; }
+    .round-slot.has-room-turn-order > .room-turn-order {
+        position: absolute; top: 14px; left: calc(50% + var(--vxp-w) / 2 + 14px); width: 200px; margin: 0; z-index: 2;
+    }
+    .room-turn-order .room-turn-viewport { overflow: visible; mask-image: none; -webkit-mask-image: none; }
+    .room-turn-order .room-turn-track { flex-direction: column; gap: 6px; padding: 2px 0 0; }
+    .room-turn-order .room-turn-card { flex: none; width: 100%; }
+    .room-turn-order .room-turn-card.is-current .room-turn-identity::after {
+        content: 'Сейчас озвучивает'; display: block; margin-top: 1px; color: #ffd166; font-size: .62rem; font-weight: 800; letter-spacing: .02em;
+    }
+    .round-slot.has-room-turn-order .single-performance-stage .talk-stage-frame.stage-zoomed {
+        width: var(--vxp-w); aspect-ratio: 16 / 9; height: auto;
+    }
+    .round-slot.has-room-turn-order .single-performance-stage .talk-stage-frame.stage-zoomed .performance-screen {
+        width: 64%; left: 18%;
+    }
+    .single-stage-control-deck .single-stage-status.compact.multiplayer-turn-status::after {
+        content: 'Сетевая игра'; margin-left: auto; color: var(--vd); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+    }
+}
