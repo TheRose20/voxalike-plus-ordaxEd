@@ -1636,11 +1636,14 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
 
     .round-slot.has-room-turn-order { --vxp-w: min(1640px, 100vw - 460px, 177.778vh - 480px); position: relative; padding-top: 10px; box-sizing: border-box; }
     .round-slot.has-room-turn-order > .room-turn-order {
-        position: absolute; top: 14px; left: calc(50% + var(--vxp-w) / 2 + 14px); width: 200px; margin: 0; z-index: 2;
+        position: absolute; top: 14px; left: calc(50% + var(--vxp-w) / 2 + 40px); width: 200px; margin: 0; z-index: 2;
     }
     .room-turn-order .room-turn-viewport { overflow: visible; mask-image: none; -webkit-mask-image: none; }
     .room-turn-order .room-turn-track { flex-direction: column; gap: 6px; padding: 2px 0 0; }
     .room-turn-order .room-turn-card { flex: none; width: 100%; }
+    .room-turn-order .room-turn-card.is-next .room-turn-identity::after {
+        content: 'Следующий'; display: block; margin-top: 1px; color: #9ccbff; font-size: .62rem; font-weight: 800; letter-spacing: .02em;
+    }
     .room-turn-order .room-turn-card.is-current .room-turn-identity::after {
         content: 'Сейчас озвучивает'; display: block; margin-top: 1px; color: #ffd166; font-size: .62rem; font-weight: 800; letter-spacing: .02em;
     }
@@ -1651,6 +1654,17 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
         width: 64%; left: 18%;
     }
     .single-stage-control-deck .single-stage-status.compact.multiplayer-turn-status::after {
-        content: 'Сетевая игра'; margin-left: auto; color: var(--vd); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
+        content: 'Сетевая игра'; margin-left: auto; color: #4ee7d2; font-size: .8rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
     }
 }
+
+/* окошко с текстом реплики по наведению на плашку очереди */
+.vxp-turntip {
+    position: fixed; z-index: 2147483000; max-width: 360px; padding: 10px 14px; border-radius: 12px;
+    background: #0b0b0e; border: 1px solid rgba(255, 90, 0, .7); box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
+    color: #f7f7ff; pointer-events: none; opacity: 0; transform: translateX(8px); transition: opacity .12s ease, transform .12s ease;
+    font-family: inherit;
+}
+.vxp-turntip.on { opacity: 1; transform: none; }
+.vxp-turntip-role { color: #ff8a3d; font-size: .66rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.vxp-turntip-text { font-size: .95rem; font-weight: 800; line-height: 1.3; }

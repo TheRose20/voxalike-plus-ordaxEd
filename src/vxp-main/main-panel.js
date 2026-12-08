@@ -197,5 +197,33 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startObserver); else startObserver();
   setInterval(() => { try { refreshPanel(false); } catch (e) { console.warn('[Voxalike+OrdaxEd]', e); } }, 400);
 
+  /* Сетевая игра: по наведению на плашку «Порядок озвучки» выезжает окошко с текстом реплики (из состояния комнаты) */
+  (() => {
+    let tip = null;
+    const hide = () => { if (tip) { tip.remove(); tip = null; } };
+    document.addEventListener('mouseover', (e) => {
+      const card = e.target && e.target.closest ? e.target.closest('.room-turn-card') : null;
+      if (!card || !card.closest('.round-slot.has-room-turn-order')) return;
+      if (tip && tip._card === card) return;
+      hide();
+      const g = room.state && room.state.game, idx = Number(card.getAttribute('data-assignment'));
+      const a = g && Array.isArray(g.assignments) ? g.assignments.find((x) => x.index === idx) : null;
+      if (!a || !a.caption) return;
+      tip = h('div', { class: 'vxp-turntip' }, a.role ? h('div', { class: 'vxp-turntip-role' }, a.role) : null, h('div', { class: 'vxp-turntip-text' }, a.caption));
+      tip._card = card;
+      document.body.append(tip);
+      const r = card.getBoundingClientRect(), t = tip.getBoundingClientRect();
+      tip.style.top = Math.max(8, Math.min(innerHeight - t.height - 8, r.top + r.height / 2 - t.height / 2)) + 'px';
+      tip.style.left = Math.max(8, r.left - t.width - 12) + 'px';
+      tip.classList.add('on');
+    }, true);
+    document.addEventListener('mouseout', (e) => {
+      if (!tip) return;
+      const to = e.relatedTarget;
+      if (!to || !to.closest || to.closest('.room-turn-card') !== tip._card) hide();
+    }, true);
+    window.addEventListener('scroll', hide, true);
+  })();
+
   /* ================================================================== */
   /*  ORDAX FX: окно эквалайзера и динамики                              */
