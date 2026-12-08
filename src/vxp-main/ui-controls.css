@@ -1638,7 +1638,7 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
     .round-slot.has-room-turn-order > .room-turn-order {
         position: absolute; top: 14px; right: 16px; left: auto; width: 200px; margin: 0; z-index: 2;
     }
-    .room-turn-order .room-turn-viewport { overflow: visible; mask-image: none; -webkit-mask-image: none; }
+    .round-slot.has-room-turn-order > .room-turn-order .room-turn-viewport, .round-slot.has-room-turn-order > .room-turn-order .room-turn-viewport[data-overflow] { overflow: visible; mask-image: none; -webkit-mask-image: none; }
     .room-turn-order .room-turn-track { flex-direction: column; gap: 6px; padding: 2px 0 0; }
     .room-turn-order .room-turn-card { flex: none; width: 100%; }
     .room-turn-order .room-turn-card.is-next .room-turn-identity::after {
