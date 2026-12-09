@@ -24,7 +24,7 @@
 (() => {
   'use strict';
   if (window.__VXP__) return;
-  const VERSION = '1.56.9';
+  const VERSION = '1.56.10';
   const VXP = (window.__VXP__ = { version: VERSION });
   const IS_FF = /firefox/i.test(navigator.userAgent);
   // postMessage is deliberately not an authentication mechanism: the site can use
@@ -326,7 +326,7 @@
   const hueOf = (hx) => { const [r, g, b] = hexRgb(hx).map((v) => v / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); if (!d) return 174; const k = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (k * 60 + 360) % 360; };
   function themeStyleText() {
     const light = THEME.id === 'light';
-    return '.vxp-panel,.vxp-studio,.vxp-toasts,.vxp-count,.in-game-room-chat{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';' + (light ? LIGHT_VARS : '') + '}.vxp-fxs{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + '}.single-stage-control-deck,.vxp-turntip,.round-slot.has-room-turn-order,html:has(.single-stage-control-deck){--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';--vxp-wave-hue:' + Math.round(hueOf(THEME.acc) - 174) + 'deg}';
+    return '.vxp-panel,.vxp-studio,.vxp-toasts,.vxp-count,.in-game-room-chat{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';' + (light ? LIGHT_VARS : '') + '}.vxp-fxs{--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + '}.single-stage-control-deck,.single-performance-layout,.vxp-turntip,.round-slot.has-room-turn-order,html:has(.single-stage-control-deck){--va:' + THEME.acc + ';--va2:' + THEME.acc2 + ';--va3:' + THEME.rgb + ';--vxp-wave-hue:' + Math.round(hueOf(THEME.acc) - 174) + 'deg}';
   }
   function computeTheme() {
     let spec = THEMES.find((t) => t[0] === settings.theme) || THEMES[0], acc = spec[3], acc2 = spec[4];

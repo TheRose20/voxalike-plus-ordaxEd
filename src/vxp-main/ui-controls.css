@@ -6,6 +6,7 @@
 .vxp-toptable,
 .vxp-rp,
 .single-stage-control-deck,
+.single-performance-layout,
 .vxp-turntip,
 .round-slot.has-room-turn-order,
 .in-game-room-chat {
@@ -1696,3 +1697,42 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
 .multiplayer-waiting-actions .vxp-tiles .room-turn-viewport { display: block; }
 .multiplayer-waiting-actions .vxp-tiles .room-turn-identity { display: block; gap: 0; }
 .multiplayer-waiting-actions > .vxp-tiles.room-turn-order { padding: 0; margin: 0; width: 100%; background: none; border: 0; }
+
+/* 1.56.10: всё синее и бирюзовое на экране игры красится в цвет выбранной палитры */
+.single-performance-layout .line-stage-frame, .single-performance-layout.line-stage-frame { border-color: rgba(var(--va3), .24); }
+.single-performance-layout .stage-screen-placeholder { color: rgba(var(--va3), .76); }
+.single-performance-layout .stage-playback-ready.line-stage-frame .performance-screen,
+.single-performance-layout .line-stage-frame .performance-screen {
+    border-color: rgba(var(--va3), .85); box-shadow: 0 20px 48px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(var(--va3), .22);
+}
+.single-performance-layout .stage-playback-ready.line-stage-frame .stage-frame-subtitle,
+.single-performance-layout .stage-playback-ready.line-stage-frame .single-stage-subtitle { border-top-color: rgba(var(--va3), .58); }
+.single-performance-layout .single-stage-subtitle .stage-speaker-label { color: var(--va2); }
+.single-stage-control-deck .single-stage-status span,
+.single-stage-control-deck .single-stage-prompt span,
+.single-stage-control-deck .single-stage-status .turn-label { color: var(--va2); }
+.single-stage-control-deck.single-stage-control-deck .single-stage-status::after { color: var(--va2); }
+
+/* кружки: динамик (громкость фона «моей записи») и наушники */
+.single-stage-control-deck.single-stage-control-deck .my-take-mix-button {
+    color: var(--va2); background: var(--v1); border: 1px solid rgba(var(--va3), .7); box-shadow: 0 3px 8px rgba(0, 0, 0, .35);
+}
+.single-stage-control-deck.single-stage-control-deck .my-take-mix-button:hover,
+.single-stage-control-deck.single-stage-control-deck .my-take-mix-button:focus-visible,
+.single-stage-control-deck.single-stage-control-deck .my-take-preview-control.mix-open .my-take-mix-button {
+    background: var(--v3); border-color: var(--va2); color: var(--vt);
+}
+.single-stage-control-deck.single-stage-control-deck .my-take-mix-popover {
+    background: var(--v1); border: 1px solid rgba(var(--va3), .6); color: var(--vt);
+}
+.single-stage-control-deck.single-stage-control-deck .my-take-mix-popover strong { color: var(--va2); }
+.single-stage-control-deck.single-stage-control-deck .my-take-mix-popover input { accent-color: var(--va); }
+.single-stage-control-deck.single-stage-control-deck .lucide-headphones { color: var(--va2); }
+
+/* плашки «Порядок озвучки» и плитки игроков */
+.round-slot.has-room-turn-order .room-turn-card { background: var(--v1); border-color: var(--vl2); }
+.round-slot.has-room-turn-order .room-turn-card.is-next {
+    background: linear-gradient(rgba(var(--va3), .14), rgba(var(--va3), .14)), var(--v1); border-color: rgba(var(--va3), .6);
+}
+.round-slot.has-room-turn-order .room-turn-card.is-self { border-bottom-color: var(--va2); }
+.round-slot.has-room-turn-order .room-turn-avatar { background: var(--v3); color: var(--vt); }
