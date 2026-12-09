@@ -94,6 +94,7 @@
         src.connect = function (dest, ...rest) {
           if (typeof AudioWorkletNode !== 'undefined' && dest instanceof AudioWorkletNode && !node.recording) {
             node.recording = true; updateMonitor(node);
+            try { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); } catch {}   // микрофон не должен начинать запись в приостановленном контексте
             if (!src.__vxpOwn) { try { nativeRec.onStart(stream); } catch (e) { console.warn('[Voxalike+OrdaxEd]', e); } }
           }
           return gain.connect(dest, ...rest);

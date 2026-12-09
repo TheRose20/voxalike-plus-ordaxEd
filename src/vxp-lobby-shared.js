@@ -14,12 +14,25 @@
 
   const text = (value) => String(value == null ? '' : value);
 
+  // Базу открываем осторожно: open() без версии для несуществующей базы СОЗДАЁТ пустую v1 без хранилищ,
+  // после чего сайт при скачивании мода уже не получает событие создания и не может сделать своё хранилище.
+  // Поэтому создание отменяем, а пустую базу, оставленную прежними версиями расширения, удаляем.
   function idbAllPacks() {
     return new Promise((resolve, reject) => {
+      let absent = false;
       const request = indexedDB.open(DB_NAME);
-      request.onerror = () => reject(request.error);
+      request.onupgradeneeded = () => { absent = true; try { request.transaction.abort(); } catch (err) { /* ignore */ } };
+      request.onerror = () => { if (absent) resolve([]); else reject(request.error); };
       request.onsuccess = () => {
         const db = request.result;
+        const names = db.objectStoreNames;
+        if (names && typeof names.contains === 'function' && !names.contains(STORE)) {
+          const empty = names.length === 0;
+          db.close();
+          if (empty) { try { indexedDB.deleteDatabase(DB_NAME); } catch (err) { /* ignore */ } }
+          resolve([]);
+          return;
+        }
         let transaction;
         try { transaction = db.transaction(STORE, 'readonly'); } catch (err) { db.close(); reject(err); return; }
         const getAll = transaction.objectStore(STORE).getAll();

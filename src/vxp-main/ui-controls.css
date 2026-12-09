@@ -1736,3 +1736,7 @@ html:has(.single-stage-control-deck) .immersive-shell::-webkit-scrollbar-thumb:h
 }
 .round-slot.has-room-turn-order .room-turn-card.is-self { border-bottom-color: var(--va2); }
 .round-slot.has-room-turn-order .room-turn-avatar { background: var(--v3); color: var(--vt); }
+
+/* 1.56.12: в студии убрана верхняя полоска «Назад / Реплика N/M / Дальше» — средняя колонка поднимается вверх.
+   Переключение реплик остаётся через список слева и горячие клавиши (элементы остаются в DOM, скрыты). */
+.vxp-studio .vxp-navrow { display: none; }

@@ -199,7 +199,18 @@
   /* Сайт при событии pause/play у ролика перезапускает показ (виден по логу: pause → emptied → loadstart). Наши паузы до сайта не пропускаем. */
   for (const t of ['pause', 'play']) window.addEventListener(t, (e) => { if (performance.now() < U.quietUntil && e.target instanceof HTMLVideoElement) e.stopImmediatePropagation(); }, true);
   const ctxOf = () => { const s = new Set(); byCtx.forEach((S) => { if (S.ctx.state !== 'closed') s.add(S.ctx); }); return s; };
-  const suspendCtxs = (list) => Promise.all(list.map((c) => { if (c.state === 'running') { U.mine.add(c); return c.suspend().catch(() => {}); } return null; }));
+  /* Контекст сайта общий: в нём и звуки показа, и микрофон. Пока в нём идёт запись с микрофона, останавливать его нельзя —
+     иначе микрофон «отключается» (тишина), и после паузы/подвисания ролика он может так и остаться молчать. */
+  const micBusy = (c) => { try { for (const n of VXP.audioHook.nodes) { if (n.ctx === c && !n.dead && n.recording) return true; } } catch {} return false; };
+  const suspendCtxs = (list) => Promise.all(list.map((c) => { if (c.state === 'running' && !micBusy(c)) { U.mine.add(c); return c.suspend().catch(() => {}); } return null; }));
+  // Страховка: если контекст с идущей записью микрофона всё же оказался приостановлен не по нашей паузе — будим.
+  setInterval(() => {
+    try {
+      for (const n of VXP.audioHook.nodes) {
+        if (!n.dead && n.recording && n.ctx.state === 'suspended' && !U.paused) { U.mine.delete(n.ctx); n.ctx.resume().catch(() => {}); }
+      }
+    } catch {}
+  }, 700);
   const suspendAll = () => suspendCtxs([...ctxOf()]);                       // пауза: все звуки показа, включая идущие в запись
   const suspendAudible = () => (U.S ? suspendCtxs([U.S.ctx]) : Promise.resolve()); // подвисание ролика: ждёт только то, что слышит игрок
   const sideVideos = () => [...capVideos].filter((x) => x !== U.v && !x.ended);

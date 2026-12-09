@@ -113,3 +113,64 @@ test('Concurrent count requests share a pending read', async () => {
   assert.equal((await first).byRole.Role, 2);
   assert.equal(env.reads, 1);
 });
+
+function loadWith(indexedDB) {
+  const context = vm.createContext({ window: {}, indexedDB, Blob, TextDecoder, console: { warn() {} } });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/vxp-lobby-shared.js'), 'utf8'), context);
+  return context.window.__VXP_LOBBY_SHARED__;
+}
+
+test('Missing database is not created: the upgrade is aborted', async () => {
+  let aborted = false, deleted = false;
+  const api = loadWith({
+    open() {
+      const request = {};
+      queueMicrotask(() => {
+        request.transaction = { abort() { aborted = true; } };
+        request.onupgradeneeded();
+        request.error = new Error('AbortError');
+        request.onerror();
+      });
+      return request;
+    },
+    deleteDatabase() { deleted = true; },
+  });
+  assert.equal((await api.idbAllPacks()).length, 0);
+  assert.equal(aborted, true);
+  assert.equal(deleted, false);
+});
+
+test('Empty database left by older versions is deleted so the site can recreate it', async () => {
+  let deleted = false, closed = false;
+  const api = loadWith({
+    open() {
+      const request = {};
+      queueMicrotask(() => {
+        request.result = { objectStoreNames: Object.assign([], { contains: () => false }), close() { closed = true; } };
+        request.onsuccess();
+      });
+      return request;
+    },
+    deleteDatabase(name) { deleted = name === 'project-echo-local-packs'; },
+  });
+  assert.equal((await api.idbAllPacks()).length, 0);
+  assert.equal(closed, true);
+  assert.equal(deleted, true);
+});
+
+test('Database with other stores but without pack-sources is not deleted', async () => {
+  let deleted = false;
+  const api = loadWith({
+    open() {
+      const request = {};
+      queueMicrotask(() => {
+        request.result = { objectStoreNames: Object.assign(['other'], { contains: () => false }), close() {} };
+        request.onsuccess();
+      });
+      return request;
+    },
+    deleteDatabase() { deleted = true; },
+  });
+  assert.equal((await api.idbAllPacks()).length, 0);
+  assert.equal(deleted, false);
+});
