@@ -237,6 +237,8 @@ function testLayoutRules() {
   assert(!source.includes('tile-footer'), 'No metadata footer beneath background previews');
   assert(!/overflow|max-height/.test(rule('.gallery')), 'Gallery uses main scrolling rather than a nested scroller');
   for (const key of ['general', 'gallery', 'backgroundAppearance', 'service']) assert(html.includes(`data-category="${key}"`));
+  assert.match(source, /voxalikeDiscord: \['Официальный Discord Voxalike', 'Official Voxalike Discord'\]/);
+  assert.match(source, /link\(t\('voxalikeDiscord'\), 'https:\/\/discord\.gg\/qE3AkPGH2E'\)/);
 }
 async function main() {
   await testNavigation(); testLayoutRules();

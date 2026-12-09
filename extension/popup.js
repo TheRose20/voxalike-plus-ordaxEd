@@ -60,7 +60,7 @@
     f4: ['Питч, скорость, EQ, компрессор, лимитер, шумоподавление и эффекты голоса.', 'Pitch, speed, EQ, compressor, limiter, denoising and voice effects.'],
     f5: ['Темы, свои фоны и улучшенная библиотека модов.', 'Themes, custom backgrounds and an enhanced mod library.'],
     community: ['Ссылки и поддержка', 'Links & support'], issues: ['Идея / ошибка', 'Idea / bug'], support: ['Поддержать автора Voxalike+', 'Support the Voxalike+ author'],
-    discord: ['Discord', 'Discord'],
+    discord: ['Ordax Discord', 'Ordax Discord'], voxalikeDiscord: ['Официальный Discord Voxalike', 'Official Voxalike Discord'],
     disclaimer: ['Неофициальный мод для voxalike.com на оригинальных серверах. Не связан с разработчиками игры. Предоставляется «как есть», без гарантий. Обработка аудио и хранение фонов выполняются локально.', 'Unofficial mod for voxalike.com using the original servers. Not affiliated with the game developers. Provided “as is”, without warranty. Audio processing and background storage stay local.']
   };
   const defaults = { enabled: true, current: '', currentName: '', mode: 'auto', dim: 20, dimScroll: 50, ui: 0, blur: 0, workshop: { hero: 0, tiles: 28, panels: 0 } };
@@ -423,7 +423,7 @@
     container.append(el('ul', {}, ...['f1', 'f2', 'f3', 'f4', 'f5'].map(key => el('li', {}, t(key)))), hint('disclaimer'));
   });
   register('about', 'community', container => {
-    container.append(el('div', { class: 'links' }, link('GitHub', repo), link(t('issues'), `${repo}/issues/new/choose`), link(t('support'), 'https://boosty.to/el_beshuele/donate'), link(t('discord'), 'https://discord.gg/MxfUPQnJYu')));
+    container.append(el('div', { class: 'links' }, link('GitHub', repo), link(t('issues'), `${repo}/issues/new/choose`), link(t('support'), 'https://boosty.to/el_beshuele/donate'), link(t('discord'), 'https://discord.gg/MxfUPQnJYu'), link(t('voxalikeDiscord'), 'https://discord.gg/qE3AkPGH2E')));
   });
   function render() {
     const focusKey = document.activeElement?.dataset.focusKey;
