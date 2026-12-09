@@ -173,10 +173,28 @@ html.vxp-bgglass [data-vxp-pn] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
-/* Even blur(0px) creates a stacking context; keep the account menu's topbar unfiltered. */
-html.vxp-bgblur [data-vxp-pn]:not(.game-topbar) {
+html.vxp-bgblur [data-vxp-pn] {
     -webkit-backdrop-filter: blur(var(--vxp-bgblur, 0px));
     backdrop-filter: blur(var(--vxp-bgblur, 0px));
+}
+/* A filter on the topbar itself traps its account-menu popover in a stacking context. */
+html.vxp-bgblur .game-topbar[data-vxp-pn] {
+    position: relative;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+html.vxp-bgblur .game-topbar[data-vxp-pn]::before {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+    content: "";
+    -webkit-backdrop-filter: blur(var(--vxp-bgblur, 0px));
+    backdrop-filter: blur(var(--vxp-bgblur, 0px));
+}
+html.vxp-bgblur .game-topbar[data-vxp-pn] > * {
+    position: relative;
+    z-index: 1;
 }
 /* The library uses explicit surfaces because gradient backgrounds bypass the generic scanner. */
 html.vxp-bgon .mods-shell .mods-manager-layout,

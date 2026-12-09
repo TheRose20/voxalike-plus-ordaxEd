@@ -73,11 +73,17 @@ test('Panel blur follows the blur setting and resets when backgrounds are inacti
   }
 });
 
-test('Panel CSS defaults to no backdrop filter and excludes the account topbar from blur', () => {
+test('Panel CSS applies the configured blur without trapping the account menu', () => {
   const panels = declarationsFor('html.vxp-bgglass [data-vxp-pn]');
-  const blurredPanels = declarationsFor('html.vxp-bgblur [data-vxp-pn]:not(.game-topbar)');
+  const blurredPanels = declarationsFor('html.vxp-bgblur [data-vxp-pn]');
+  const topbar = declarationsFor('html.vxp-bgblur .game-topbar[data-vxp-pn]');
+  const topbarBackdrop = declarationsFor('html.vxp-bgblur .game-topbar[data-vxp-pn]::before');
+  const topbarContent = declarationsFor('html.vxp-bgblur .game-topbar[data-vxp-pn]>*');
   assert.ok(panels.includes('-webkit-backdrop-filter:none;backdrop-filter:none;'));
   assert.ok(blurredPanels.includes('-webkit-backdrop-filter:blur(var(--vxp-bgblur,0px));backdrop-filter:blur(var(--vxp-bgblur,0px));'));
+  assert.ok(topbar.includes('-webkit-backdrop-filter:none;backdrop-filter:none;'));
+  assert.ok(topbarBackdrop.includes('-webkit-backdrop-filter:blur(var(--vxp-bgblur,0px));backdrop-filter:blur(var(--vxp-bgblur,0px));'));
+  assert.ok(topbarContent.includes('position:relative;z-index:1;'));
   assert.ok(!panels.includes('backdrop-filter:blur'));
 });
 
